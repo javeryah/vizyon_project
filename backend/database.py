@@ -1,30 +1,17 @@
-from sqlalchemy import create_engine
-from sqlalchemy.orm import declarative_base, sessionmaker
+from supabase import create_client
+from dotenv import load_dotenv
+import os
 
-# Path to your existing SQLite database
-DATABASE_URL = "sqlite:///../database/sql/vizyon.db"
+# Load .env file from backend folder
+load_dotenv(dotenv_path=".env")
 
-# SQLite-specific configuration
-engine = create_engine(
-    DATABASE_URL,
-    connect_args={"check_same_thread": False}
-)
+# Read values from .env
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 
-# Session factory
-SessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine
-)
+# Safety check (important for debugging)
+if not SUPABASE_URL or not SUPABASE_KEY:
+    raise Exception("❌ SUPABASE_URL or SUPABASE_KEY is missing in .env file")
 
-# Base class for all models
-Base = declarative_base()
-
-
-# Dependency for FastAPI routes
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+# Create Supabase client
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
