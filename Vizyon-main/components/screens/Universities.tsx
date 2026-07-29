@@ -12,25 +12,72 @@ import Link from "next/link"
 import { NavigateFunction } from "@/lib/types"
 import { apiGet } from "@/lib/api"
 
+// Improved University Interface
+interface University {
+  id: string
+  name?: string
+  location?: string
+  type?: string
+  ranking?: string
+  match?: string
+  programs?: string[]
+  tuition?: string
+  image_url?: string
+  scholarship?: boolean
+  featured?: boolean
+}
 
 export default function UniversitiesPage({ onNavigate }: { onNavigate: NavigateFunction }) {
   const [search, setSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState("all")
-  const [universities, setUniversities] = useState([])
+  const [universities, setUniversities] = useState<University[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
 
   useEffect(() => {
     apiGet("/universities")
-      .then((res) => setUniversities(res.data))
-      .catch(console.error)
+      .then((res) => {
+        const data = (res.data ?? []).map((u: any): University => ({
+          id: u.id || "",
+          name: u.name,
+          location: u.location,
+          type: u.type,
+          ranking: u.ranking,
+          match: u.match,
+          programs: Array.isArray(u.programs) ? u.programs : [],
+          tuition: u.tuition,
+          image_url: u.image_url,
+          scholarship: !!u.scholarship,
+          featured: !!u.featured,
+        }))
+        setUniversities(data)
+      })
+      .catch((err) => {
+        console.error(err)
+        setError("Failed to load universities. Please try again.")
+      })
       .finally(() => setLoading(false))
   }, [])
 
+  // Safe filtering
   const filtered = universities.filter((u) => {
-    const matchSearch = u.name.toLowerCase().includes(search.toLowerCase()) || u.location.toLowerCase().includes(search.toLowerCase())
-    const matchType = typeFilter === "all" || u.type.toLowerCase() === typeFilter
+    const matchSearch =
+      (u.name?.toLowerCase() ?? "").includes(search.toLowerCase()) ||
+      (u.location?.toLowerCase() ?? "").includes(search.toLowerCase())
+
+    const matchType =
+      typeFilter === "all" ||
+      (u.type?.toLowerCase() ?? "") === typeFilter.toLowerCase()
+
     return matchSearch && matchType
   })
+
+  // Live stats
+  const scholarshipCount = universities.filter((u) => u.scholarship).length
+  const matchCount = universities.filter((u) => {
+    const matchScore = parseInt(u.match || "0")
+    return matchScore >= 75
+  }).length
 
   return (
     <div className="flex min-h-screen bg-[#f7f9fb]">
@@ -63,6 +110,7 @@ export default function UniversitiesPage({ onNavigate }: { onNavigate: NavigateF
               />
             </div>
           </div>
+
           <div className="w-full md:w-48 space-y-2">
             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Type</label>
             <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v ?? "all")}>
@@ -76,103 +124,144 @@ export default function UniversitiesPage({ onNavigate }: { onNavigate: NavigateF
               </SelectContent>
             </Select>
           </div>
+
           <Button className="h-12 px-8 bg-[#001e40] hover:bg-[#003366] text-white rounded-xl font-black shadow-lg gap-2">
             <Search size={18} /> Search
           </Button>
         </div>
 
-        {/* Stats row */}
+        {/* Live Stats */}
         <div className="grid grid-cols-3 gap-6 mb-10">
           {[
-            { label: "Universities Listed", value: "48", icon: <GraduationCap className="text-blue-500" size={22} /> },
-            { label: "AI Matches Found", value: "12", icon: <Sparkles className="text-cyan-500" size={22} /> },
-            { label: "Scholarship Options", value: "9", icon: <TrendingUp className="text-emerald-500" size={22} /> },
+            { label: "Universities Listed", value: String(universities.length), icon: <GraduationCap className="text-blue-500" size={22} /> },
+            { label: "AI Matches Found", value: String(matchCount), icon: <Sparkles className="text-cyan-500" size={22} /> },
+            { label: "Scholarship Options", value: String(scholarshipCount), icon: <TrendingUp className="text-emerald-500" size={22} /> },
           ].map((s) => (
             <div key={s.label} className="bg-white p-6 rounded-[28px] border border-slate-50 shadow-sm flex items-center gap-5">
               <div className="p-3 bg-slate-50 rounded-2xl">{s.icon}</div>
               <div>
-                <p className="text-2xl font-black text-[#001e40]">{s.value}</p>
+                <p className="text-2xl font-black text-[#001e40]">
+                  {loading ? "—" : s.value}
+                </p>
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">{s.label}</p>
               </div>
             </div>
           ))}
         </div>
 
-        {/* University Cards Grid */}
+        {/* Main Content */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filtered.map((uni, i) => (
-            <motion.div
-              key={uni.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.07 }}
-              className={`group bg-white rounded-[32px] border overflow-hidden hover:shadow-2xl transition-all duration-500 flex flex-col ${uni.featured ? "border-[#00e3fd]/40 shadow-lg shadow-cyan-100/50" : "border-slate-50 shadow-sm"}`}
-            >
-              {/* Image */}
-              <div className="h-40 relative overflow-hidden">
-                <img src={uni.img} alt={uni.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#001e40]/60 to-transparent" />
-                <div className="absolute top-4 left-4 flex gap-2">
-                  {uni.featured && (
-                    <span className="bg-[#00e3fd] text-[#001f24] text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-widest flex items-center gap-1">
-                      <Star size={10} /> Top Match
-                    </span>
-                  )}
-                  {uni.scholarship && (
-                    <span className="bg-emerald-400 text-emerald-900 text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-widest">
-                      Scholarship
-                    </span>
-                  )}
-                </div>
-                <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-black text-[#001e40] shadow-sm">
-                  {uni.match} MATCH
-                </div>
-                <div className="absolute bottom-4 left-4 flex items-center gap-1.5 text-white">
-                  <MapPin size={12} />
-                  <span className="text-xs font-bold">{uni.location}, Turkey</span>
-                </div>
-              </div>
+          {loading ? (
+            <div className="col-span-3 flex flex-col items-center justify-center py-24 gap-4">
+              <div className="w-10 h-10 border-4 border-[#001e40] border-t-transparent rounded-full animate-spin" />
+              <p className="text-slate-400 font-bold">Loading universities...</p>
+            </div>
+          ) : error ? (
+            <div className="col-span-3 text-center py-24">
+              <p className="text-rose-500 font-bold">{error}</p>
+              <Button
+                onClick={() => window.location.reload()}
+                className="mt-4 bg-[#001e40] text-white rounded-xl px-6 h-11 font-bold"
+              >
+                Retry
+              </Button>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="col-span-3 text-center py-24">
+              <p className="text-slate-400 font-bold text-lg">No universities found.</p>
+              <p className="text-slate-300 text-sm mt-1">Try adjusting your search or filter.</p>
+            </div>
+          ) : (
+            filtered.map((uni, i) => (
+              <motion.div
+                key={uni.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.07 }}
+                className={`group bg-white rounded-[32px] border overflow-hidden hover:shadow-2xl transition-all duration-500 flex flex-col ${
+                  uni.featured ? "border-[#00e3fd]/40 shadow-lg shadow-cyan-100/50" : "border-slate-50 shadow-sm"
+                }`}
+              >
+                {/* Image Section */}
+                <div className="h-40 relative overflow-hidden">
+                  <img
+                    src={uni.image_url || "/placeholder-university.jpg"}
+                    alt={uni.name || "University"}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/placeholder-university.jpg"
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#001e40]/60 to-transparent" />
 
-              {/* Body */}
-              <div className="p-7 flex flex-col flex-1 space-y-5">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-black text-[#001e40] text-lg leading-tight tracking-tight">{uni.name}</h3>
-                    <Badge variant="outline" className="shrink-0 text-[9px] font-black uppercase tracking-widest border-slate-100 text-slate-400 rounded-full">
-                      {uni.type}
-                    </Badge>
+                  <div className="absolute top-4 left-4 flex gap-2">
+                    {uni.featured && (
+                      <span className="bg-[#00e3fd] text-[#001f24] text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-widest flex items-center gap-1">
+                        <Star size={10} /> Top Match
+                      </span>
+                    )}
+                    {uni.scholarship && (
+                      <span className="bg-emerald-400 text-emerald-900 text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-widest">
+                        Scholarship
+                      </span>
+                    )}
                   </div>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">{uni.ranking}</p>
+
+                  <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-black text-[#001e40] shadow-sm">
+                    {uni.match || "—"} MATCH
+                  </div>
+
+                  <div className="absolute bottom-4 left-4 flex items-center gap-1.5 text-white">
+                    <MapPin size={12} />
+                    <span className="text-xs font-bold">{uni.location || "Turkey"}</span>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
-                  {uni.programs.slice(0, 3).map((p) => (
-                    <span key={p} className="text-[10px] font-bold bg-slate-50 text-slate-600 px-3 py-1.5 rounded-xl">
-                      {p}
-                    </span>
-                  ))}
-                  {uni.programs.length > 3 && (
-                    <span className="text-[10px] font-bold bg-slate-50 text-slate-400 px-3 py-1.5 rounded-xl">
-                      +{uni.programs.length - 3} more
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between pt-1 border-t border-slate-50">
+                {/* Body */}
+                <div className="p-7 flex flex-col flex-1 space-y-5">
                   <div>
-                    <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Avg. Tuition</p>
-                    <p className="text-sm font-black text-[#006875]">{uni.tuition}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-black text-[#001e40] text-lg leading-tight tracking-tight">
+                        {uni.name || "Unnamed University"}
+                      </h3>
+                      <Badge variant="outline" className="shrink-0 text-[9px] font-black uppercase tracking-widest border-slate-100 text-slate-400 rounded-full">
+                        {uni.type || "N/A"}
+                      </Badge>
+                    </div>
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
+                      {uni.ranking || "Ranking not available"}
+                    </p>
                   </div>
-                  <Button
-                    onClick={() => onNavigate("university-detail", { id: uni.id })}
-                    className="h-10 px-5 bg-[#001e40] hover:bg-[#003366] text-white rounded-xl font-black text-xs shadow-md gap-1.5 active:scale-95 transition-all"
-                  >
-                    View <ChevronRight size={14} />
-                  </Button>
+
+                  <div className="flex flex-wrap gap-2">
+                    {(uni.programs || []).slice(0, 3).map((p, idx) => (
+                      <span key={idx} className="text-[10px] font-bold bg-slate-50 text-slate-600 px-3 py-1.5 rounded-xl">
+                        {p}
+                      </span>
+                    ))}
+                    {(uni.programs?.length ?? 0) > 3 && (
+                      <span className="text-[10px] font-bold bg-slate-50 text-slate-400 px-3 py-1.5 rounded-xl">
+                        +{(uni.programs?.length ?? 0) - 3} more
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-50 mt-auto">
+                    <div>
+                      <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Avg. Tuition</p>
+                      <p className="text-sm font-black text-[#006875]">{uni.tuition || "—"}</p>
+                    </div>
+                    <Button
+                      onClick={() => onNavigate("university-detail", { id: uni.id })}
+                      className="h-10 px-5 bg-[#001e40] hover:bg-[#003366] text-white rounded-xl font-black text-xs shadow-md gap-1.5 active:scale-95 transition-all"
+                    >
+                      View <ChevronRight size={14} />
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            ))
+          )}
         </div>
 
         {/* Footer */}

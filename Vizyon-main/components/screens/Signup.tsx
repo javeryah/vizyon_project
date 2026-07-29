@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Eye, EyeOff, ArrowRight, Globe, AlertCircle } from "lucide-react"
+import { Eye, EyeOff, ArrowRight, AlertCircle } from "lucide-react"
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { NavigateFunction } from "@/lib/types"
@@ -33,8 +33,8 @@ export default function SignupPage({ onNavigate }: { onNavigate?: NavigateFuncti
     setError("")
     setIsLoading(true)
 
-    // Validation
-    if (!formData.fullName || !formData.email || !formData.password || !formData.confirmPassword || !formData.country || !formData.educationLevel) {
+    if (!formData.fullName || !formData.email || !formData.password || !formData.confirmPassword || 
+        !formData.country || !formData.educationLevel) {
       setError("Please fill in all required fields.")
       setIsLoading(false)
       return
@@ -65,23 +65,28 @@ export default function SignupPage({ onNavigate }: { onNavigate?: NavigateFuncti
       return
     }
 
-     try {
-    await apiPost("/register", {
-      email: formData.email,
-      password: formData.password,
-    })
-    // Auto-login after register
-    const loginData = await apiPost("/login", {
-      email: formData.email,
-      password: formData.password,
-    })
-    setToken(loginData.access_token)
-    if (onNavigate) onNavigate("profiling")
-  } catch (err: any) {
-    setError(err.message || "Registration failed.")
-  } finally {
-    setIsLoading(false)
+    try {
+      await apiPost("/register", {
+        email: formData.email,
+        password: formData.password,
+      })
+
+      const loginData = await apiPost("/login", {
+        email: formData.email,
+        password: formData.password,
+      })
+
+      setToken(loginData.access_token)
+      if (onNavigate) onNavigate("login")
+    } catch (err: any) {
+      setError(err.message || "Registration failed.")
+    } finally {
+      setIsLoading(false)
+    }
   }
+
+  const handleGoogleSignup = () => {
+    alert("Google Sign-up is coming soon!\nWe will connect it properly shortly.")
   }
 
   return (
@@ -118,9 +123,18 @@ export default function SignupPage({ onNavigate }: { onNavigate?: NavigateFuncti
           </div>
 
           <div className="bg-white/70 backdrop-blur-2xl p-8 md:p-12 rounded-[32px] border border-white shadow-[0_8px_32px_rgba(0,30,64,0.08)]">
-            {/* Google Signup */}
-            <Button variant="outline" className="w-full h-12 rounded-xl border-slate-200 text-[#191c1e] hover:bg-slate-50 transition-all gap-3 mb-8">
-              <Globe size={20} className="text-blue-500" />
+            
+            {/* Google Signup Button - Original Style */}
+            <Button
+              variant="outline"
+              className="w-full h-12 rounded-xl border-slate-200 text-[#191c1e] hover:bg-slate-50 transition-all gap-3 mb-8"
+              onClick={handleGoogleSignup}
+            >
+              <img
+                src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+                alt="Google"
+                className="w-5 h-5"
+              />
               Continue with Google
             </Button>
 
@@ -141,6 +155,7 @@ export default function SignupPage({ onNavigate }: { onNavigate?: NavigateFuncti
                 </div>
               )}
 
+              {/* Rest of your form remains same */}
               <div className="md:col-span-2">
                 <label className="text-sm font-bold text-[#001e40] mb-2 block uppercase tracking-wider text-[10px]">Full Name</label>
                 <Input 

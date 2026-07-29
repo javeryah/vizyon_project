@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { motion, AnimatePresence } from "framer-motion"
 import { NavigateFunction } from "@/lib/types"
+import { apiPost } from "@/lib/api"
 import {
   ArrowRight,
   CheckCircle2,
@@ -71,10 +72,44 @@ export default function ProfilingPage({ onNavigate }: { onNavigate: NavigateFunc
     return true
   }
 
-  const next = () => {
-    if (step < TOTAL_STEPS - 1) setStep((s) => s + 1)
-    else onNavigate("dashboard")
+  const next = async () => {
+  if (step < TOTAL_STEPS - 1) {
+    setStep((s) => s + 1)
+    return
   }
+
+  try {
+    await apiPost("/profile", {
+  full_name: form.fullName,
+
+  country: form.country,
+
+  education_level: form.educationLevel,
+
+  gpa: Number(form.gpa),
+
+  sat: form.sat ? Number(form.sat) : null,
+
+  language: form.language,
+
+  language_score: form.languageScore,
+
+  budget: form.studyBudget,
+
+  interests: fields,
+
+  preferred_program: form.degreeType,
+
+  current_study: form.educationLevel,
+})
+
+    alert("Profile saved successfully!")
+    onNavigate("dashboard")
+  } catch (err) {
+    console.error(err)
+    alert("Failed to save profile.")
+  }
+}
 
   const back = () => setStep((s) => s - 1)
 

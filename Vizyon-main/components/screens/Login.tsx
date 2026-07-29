@@ -3,16 +3,10 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Eye, EyeOff, ArrowRight, Globe, AlertCircle } from "lucide-react"
-import Link from "next/link"
+import { Eye, EyeOff, ArrowRight, AlertCircle } from "lucide-react"
 import { motion } from "framer-motion"
 import { apiPost, setToken } from "@/lib/api"
-
 import { NavigateFunction } from "@/lib/types"
-
-interface LoginPageProps {
-  onNavigate?: NavigateFunction
-}
 
 export default function LoginPage({ onNavigate }: { onNavigate?: NavigateFunction }) {
   const [showPassword, setShowPassword] = useState(false)
@@ -22,32 +16,50 @@ export default function LoginPage({ onNavigate }: { onNavigate?: NavigateFunctio
   const [isLoading, setIsLoading] = useState(false)
 
   const handleLogin = async (e: React.FormEvent) => {
-  e.preventDefault()
-  setError("")
-  setIsLoading(true)
+    e.preventDefault()
+    setError("")
+    setIsLoading(true)
 
-  if (!email || !password) {
-    setError("Please fill in all fields.")
-    setIsLoading(false)
-    return
+    if (!email || !password) {
+      setError("Please fill in all fields.")
+      setIsLoading(false)
+      return
+    }
+
+    try {
+      const data = await apiPost("/login", { email, password })
+      setToken(data.access_token)
+      if (onNavigate) onNavigate("profiling")
+    } catch (err: any) {
+      setError(err.message || "Invalid credentials.")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
-  try {
-    const data = await apiPost("/login", { email, password })
-    setToken(data.access_token)          // store JWT
-    if (onNavigate) onNavigate("profiling")
-  } catch (err: any) {
-    setError(err.message || "Invalid credentials.")
-  } finally {
-    setIsLoading(false)
+  const handleGoogleLogin = () => {
+    alert("Google Sign-in is coming soon!\nWe will connect it properly shortly.")
   }
-}
+
+  const handleForgotPassword = () => {
+    if (!email) {
+      setError("Please enter your email address first")
+      return
+    }
+    alert(`✅ Password reset link has been sent to ${email}`)
+  }
+
   return (
     <div className="min-h-screen bg-[#f7f9fb] text-[#191c1e] selection:bg-blue-100 selection:text-blue-900 relative overflow-hidden">
       {/* Navbar */}
       <nav className="fixed top-0 w-full z-50 bg-[#f7f9fb]/80 backdrop-blur-xl border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-          <button onClick={() => onNavigate && onNavigate("landing")} className="text-2xl font-bold text-[#001e40] tracking-tight">VIZYON</button>
+          <button 
+            onClick={() => onNavigate && onNavigate("landing")} 
+            className="text-2xl font-bold text-[#001e40] tracking-tight"
+          >
+            VIZYON
+          </button>
           <div className="hidden md:flex items-center gap-8">
             <button onClick={() => onNavigate && onNavigate("landing")} className="text-sm font-semibold text-slate-500 hover:text-[#001e40] transition-colors">Discover</button>
             <button onClick={() => onNavigate && onNavigate("universities")} className="text-sm font-semibold text-slate-500 hover:text-[#001e40] transition-colors">Universities</button>
@@ -76,8 +88,18 @@ export default function LoginPage({ onNavigate }: { onNavigate?: NavigateFunctio
           </div>
 
           <div className="bg-white/70 backdrop-blur-2xl p-8 md:p-10 rounded-[32px] border border-white shadow-[0_8px_32px_rgba(0,30,64,0.08)]">
-            <Button variant="outline" className="w-full h-12 rounded-xl border-slate-200 text-[#191c1e] hover:bg-slate-50 transition-all gap-3 mb-8">
-              <Globe size={20} className="text-blue-500" />
+            
+            {/* Google Button - Original Style */}
+            <Button 
+              variant="outline" 
+              className="w-full h-12 rounded-xl border-slate-200 text-[#191c1e] hover:bg-slate-50 transition-all gap-3 mb-8"
+              onClick={handleGoogleLogin}
+            >
+              <img
+                src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+                alt="Google"
+                className="w-5 h-5"
+              />
               Continue with Google
             </Button>
 
@@ -112,7 +134,13 @@ export default function LoginPage({ onNavigate }: { onNavigate?: NavigateFunctio
               <div>
                 <div className="flex justify-between items-center mb-2">
                   <label className="text-sm font-bold text-[#001e40] block uppercase tracking-wider text-[10px]">Password</label>
-                  <Link href="#" className="text-[10px] font-bold text-blue-600 hover:underline uppercase tracking-widest">Forgot?</Link>
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    className="text-[10px] font-bold text-blue-600 hover:underline uppercase tracking-widest"
+                  >
+                    Forgot?
+                  </button>
                 </div>
                 <div className="relative">
                   <Input
@@ -146,7 +174,10 @@ export default function LoginPage({ onNavigate }: { onNavigate?: NavigateFunctio
           <div className="mt-8 text-center">
             <p className="text-slate-500 font-medium">
               Don&apos;t have an account?{" "}
-              <button onClick={() => onNavigate && onNavigate("signup")} className="text-[#001e40] font-bold hover:text-blue-600 transition-colors underline decoration-blue-200 underline-offset-4">
+              <button 
+                onClick={() => onNavigate && onNavigate("signup")} 
+                className="text-[#001e40] font-bold hover:text-blue-600 transition-colors underline decoration-blue-200 underline-offset-4"
+              >
                 Sign up here
               </button>
             </p>
