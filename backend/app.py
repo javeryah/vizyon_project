@@ -1,3 +1,5 @@
+import profile
+
 from fastapi import FastAPI, HTTPException, Depends, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -171,13 +173,20 @@ def get_scholarships(limit: int = 30):
 # ======================================================
 # PROFILE
 # ======================================================
-
 @app.post("/profile")
 def save_profile(
     profile: UserProfile,
     user=Depends(get_current_user)
 ):
     try:
+        print("========== PROFILE RECEIVED ==========")
+        print("\n\n")
+        print("##################################################")
+        print("############ PROFILE REQUEST START ##############")
+        print("##################################################")
+        print("USER ID:", user.id)
+        print("PROFILE:", profile.model_dump())
+        print("##################################################")
 
         data = {
             "user_id": user.id,
@@ -187,24 +196,32 @@ def save_profile(
             "education_level": profile.education_level,
 
             "gpa": profile.gpa,
+            "sat": profile.sat,
+            "language": profile.language,
+            "language_score": profile.language_score,
+            "budget": profile.budget,
 
-            "budget": 0,  # we'll improve this later
-
-            "preferred_city": profile.country,
+            # City later
+            "preferred_city": None,
 
             "preferred_program": profile.preferred_program,
-
             "current_study": profile.current_study,
-
             "interests": profile.interests,
         }
+
+        print("========== DATA GOING TO SUPABASE ==========")
+        print(data)
 
         response = (
             supabase
             .table("user_profiles")
-            .upsert(data)
+            .update(data)
+            .eq("user_id", user.id)
             .execute()
         )
+
+        print("========== SUPABASE RESPONSE ==========")
+        print(response.data)
 
         return {
             "message": "Profile saved successfully",
@@ -212,30 +229,10 @@ def save_profile(
         }
 
     except Exception as e:
-        print(e)
-        raise HTTPException(status_code=400, detail=str(e))
+        print("========== PROFILE ERROR ==========")
+        print(repr(e))
 
-
-@app.get("/profile")
-def get_profile(
-    user=Depends(get_current_user)
-):
-    try:
-
-        response = (
-            supabase
-            .table("user_profiles")
-            .select("*")
-            .eq("user_id", user.id)
-            .execute()
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
         )
-
-        if response.data:
-            return response.data[0]
-
-        return {
-            "message": "No profile found"
-        }
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))

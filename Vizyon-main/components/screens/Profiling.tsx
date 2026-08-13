@@ -65,51 +65,63 @@ export default function ProfilingPage({ onNavigate }: { onNavigate: NavigateFunc
   const update = (key: string, val: string) => setForm((p) => ({ ...p, [key]: val }))
 
   const canProceed = () => {
-    if (step === 0) return form.fullName.trim() !== "" && form.country !== "" && form.educationLevel !== ""
-    if (step === 1) return form.gpa !== "" && form.language !== ""
-    if (step === 2) return fields.length >= 1
-    if (step === 3) return form.degreeType !== ""
+    if (step === 0) {
+      return (
+        form.fullName.trim() !== "" &&
+        form.country !== "" &&
+        form.educationLevel !== ""
+      )
+    }
+
+    if (step === 1) {
+      return form.gpa !== "" && form.language !== ""
+    }
+
+    if (step === 2) {
+      return fields.length >= 1
+    }
+
+    if (step === 3) {
+      return form.degreeType !== ""
+    }
+
     return true
   }
 
   const next = async () => {
-  if (step < TOTAL_STEPS - 1) {
-    setStep((s) => s + 1)
-    return
+    // Move to the next step without saving anything yet
+    if (step < TOTAL_STEPS - 1) {
+      setStep((s) => s + 1)
+      return
+    }
+
+    // Only save the profile on the final step
+    try {
+      const payload = {
+        full_name: form.fullName,
+        country: form.country,
+        education_level: form.educationLevel,
+        gpa: Number(form.gpa),
+        sat: form.sat ? Number(form.sat) : null,
+        language: form.language,
+        language_score: form.languageScore,
+        budget: form.studyBudget,
+        interests: fields,
+        preferred_program: form.degreeType,
+        current_study: form.educationLevel,
+      }
+
+      console.log("Sending profile:", payload)
+
+      await apiPost("/profile", payload)
+
+      alert("Profile saved successfully!")
+      onNavigate("dashboard")
+    } catch (err) {
+      console.error("Profile save error:", err)
+      alert("Failed to save profile.")
+    }
   }
-
-  try {
-    await apiPost("/profile", {
-  full_name: form.fullName,
-
-  country: form.country,
-
-  education_level: form.educationLevel,
-
-  gpa: Number(form.gpa),
-
-  sat: form.sat ? Number(form.sat) : null,
-
-  language: form.language,
-
-  language_score: form.languageScore,
-
-  budget: form.studyBudget,
-
-  interests: fields,
-
-  preferred_program: form.degreeType,
-
-  current_study: form.educationLevel,
-})
-
-    alert("Profile saved successfully!")
-    onNavigate("dashboard")
-  } catch (err) {
-    console.error(err)
-    alert("Failed to save profile.")
-  }
-}
 
   const back = () => setStep((s) => s - 1)
 
@@ -130,10 +142,16 @@ export default function ProfilingPage({ onNavigate }: { onNavigate: NavigateFunc
 
       {/* Top nav */}
       <nav className="fixed top-0 w-full z-50 bg-[#f7f9fb]/80 backdrop-blur-xl border-b border-slate-200 px-6 py-4 flex justify-between items-center">
-        <button onClick={() => onNavigate("landing")} className="text-2xl font-black text-[#001e40] tracking-tight">
+        <button
+          onClick={() => onNavigate("landing")}
+          className="text-2xl font-black text-[#001e40] tracking-tight"
+        >
           VIZYON
         </button>
-        <span className="text-xs font-black text-slate-400 uppercase tracking-widest">Profile Setup</span>
+
+        <span className="text-xs font-black text-slate-400 uppercase tracking-widest">
+          Profile Setup
+        </span>
       </nav>
 
       <main className="flex-1 flex flex-col items-center justify-center pt-28 pb-16 px-4">
@@ -154,20 +172,32 @@ export default function ProfilingPage({ onNavigate }: { onNavigate: NavigateFunc
                   {i < step ? <CheckCircle2 size={14} /> : s.icon}
                   <span className="hidden sm:inline">{s.label}</span>
                 </div>
+
                 {i < steps.length - 1 && (
-                  <div className={`h-0.5 w-6 rounded-full ${i < step ? "bg-emerald-300" : "bg-slate-200"}`} />
+                  <div
+                    className={`h-0.5 w-6 rounded-full ${
+                      i < step ? "bg-emerald-300" : "bg-slate-200"
+                    }`}
+                  />
                 )}
               </div>
             ))}
           </div>
+
           {/* Progress bar */}
           <div className="mt-6 h-1.5 bg-slate-100 rounded-full overflow-hidden">
             <motion.div
               className="h-full bg-gradient-to-r from-[#001e40] to-[#00e3fd] rounded-full"
-              animate={{ width: `${((step + 1) / TOTAL_STEPS) * 100}%` }}
-              transition={{ duration: 0.5, ease: "easeInOut" }}
+              animate={{
+                width: `${((step + 1) / TOTAL_STEPS) * 100}%`,
+              }}
+              transition={{
+                duration: 0.5,
+                ease: "easeInOut",
+              }}
             />
           </div>
+
           <p className="text-center text-xs font-black text-slate-400 mt-3 uppercase tracking-widest">
             Step {step + 1} of {TOTAL_STEPS}
           </p>
@@ -185,8 +215,16 @@ export default function ProfilingPage({ onNavigate }: { onNavigate: NavigateFunc
               className="bg-white/70 backdrop-blur-2xl rounded-[36px] border border-white shadow-[0_8px_48px_rgba(0,30,64,0.10)] p-10"
             >
               {step === 0 && <StepAbout form={form} update={update} />}
+
               {step === 1 && <StepAcademics form={form} update={update} />}
-              {step === 2 && <StepInterests selected={fields} toggle={toggleField} />}
+
+              {step === 2 && (
+                <StepInterests
+                  selected={fields}
+                  toggle={toggleField}
+                />
+              )}
+
               {step === 3 && <StepGoals form={form} update={update} />}
             </motion.div>
           </AnimatePresence>
@@ -203,6 +241,7 @@ export default function ProfilingPage({ onNavigate }: { onNavigate: NavigateFunc
             ) : (
               <div />
             )}
+
             <Button
               onClick={next}
               disabled={!canProceed()}
@@ -238,14 +277,25 @@ export default function ProfilingPage({ onNavigate }: { onNavigate: NavigateFunc
 /* ──────────────────────────────────────────────────── */
 /* Step 1 — About You                                   */
 /* ──────────────────────────────────────────────────── */
-function StepAbout({ form, update }: { form: any; update: (k: string, v: string) => void }) {
+
+function StepAbout({
+  form,
+  update,
+}: {
+  form: any
+  update: (k: string, v: string) => void
+}) {
   return (
     <div className="space-y-8">
       <div>
         <p className="text-[10px] font-black text-[#00a8c0] uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
           <User size={12} /> About You
         </p>
-        <h2 className="text-3xl font-black text-[#001e40] tracking-tight">Let's get to know you</h2>
+
+        <h2 className="text-3xl font-black text-[#001e40] tracking-tight">
+          Let's get to know you
+        </h2>
+
         <p className="text-slate-500 mt-2 font-medium text-sm">
           Help VIZYON AI personalise your university matches.
         </p>
@@ -262,27 +312,42 @@ function StepAbout({ form, update }: { form: any; update: (k: string, v: string)
         </Field>
 
         <Field label="Country of Origin">
-          <Select value={form.country} onValueChange={(v) => update("country", v)}>
+          <Select
+            value={form.country}
+            onValueChange={(v) => update("country", v)}
+          >
             <SelectTrigger className="h-13 bg-slate-50/50 border-slate-100 rounded-2xl font-bold text-[#001e40]">
               <SelectValue placeholder="Select your country" />
             </SelectTrigger>
+
             <SelectContent>
-              {["Pakistan", "Nigeria", "Azerbaijan", "Uzbekistan", "Kazakhstan", "Bangladesh", "Egypt", "Other"].map(
-                (c) => (
-                  <SelectItem key={c} value={c.toLowerCase()}>
-                    {c}
-                  </SelectItem>
-                )
-              )}
+              {[
+                "Pakistan",
+                "Nigeria",
+                "Azerbaijan",
+                "Uzbekistan",
+                "Kazakhstan",
+                "Bangladesh",
+                "Egypt",
+                "Other",
+              ].map((c) => (
+                <SelectItem key={c} value={c.toLowerCase()}>
+                  {c}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
 
         <Field label="Current Education Level">
-          <Select value={form.educationLevel} onValueChange={(v) => update("educationLevel", v)}>
+          <Select
+            value={form.educationLevel}
+            onValueChange={(v) => update("educationLevel", v)}
+          >
             <SelectTrigger className="h-13 bg-slate-50/50 border-slate-100 rounded-2xl font-bold text-[#001e40]">
               <SelectValue placeholder="Your current level" />
             </SelectTrigger>
+
             <SelectContent>
               <SelectItem value="highschool">High School</SelectItem>
               <SelectItem value="undergraduate">Undergraduate</SelectItem>
@@ -299,14 +364,25 @@ function StepAbout({ form, update }: { form: any; update: (k: string, v: string)
 /* ──────────────────────────────────────────────────── */
 /* Step 2 — Academic Scores                             */
 /* ──────────────────────────────────────────────────── */
-function StepAcademics({ form, update }: { form: any; update: (k: string, v: string) => void }) {
+
+function StepAcademics({
+  form,
+  update,
+}: {
+  form: any
+  update: (k: string, v: string) => void
+}) {
   return (
     <div className="space-y-8">
       <div>
         <p className="text-[10px] font-black text-[#00a8c0] uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
           <GraduationCap size={12} /> Academics
         </p>
-        <h2 className="text-3xl font-black text-[#001e40] tracking-tight">Your academic scores</h2>
+
+        <h2 className="text-3xl font-black text-[#001e40] tracking-tight">
+          Your academic scores
+        </h2>
+
         <p className="text-slate-500 mt-2 font-medium text-sm">
           These help our AI assess your competitiveness at Turkish universities.
         </p>
@@ -322,6 +398,7 @@ function StepAcademics({ form, update }: { form: any; update: (k: string, v: str
               className="h-13 bg-slate-50/50 border-slate-100 rounded-2xl font-bold text-[#001e40] focus:ring-2 focus:ring-blue-100 transition-all"
             />
           </Field>
+
           <Field label="SAT / ACT Score">
             <Input
               value={form.sat}
@@ -333,10 +410,14 @@ function StepAcademics({ form, update }: { form: any; update: (k: string, v: str
         </div>
 
         <Field label="English Proficiency Test">
-          <Select value={form.language} onValueChange={(v) => update("language", v)}>
+          <Select
+            value={form.language}
+            onValueChange={(v) => update("language", v)}
+          >
             <SelectTrigger className="h-13 bg-slate-50/50 border-slate-100 rounded-2xl font-bold text-[#001e40]">
               <SelectValue placeholder="Select your test" />
             </SelectTrigger>
+
             <SelectContent>
               {LANGUAGE_OPTIONS.map((l) => (
                 <SelectItem key={l} value={l.toLowerCase()}>
@@ -371,14 +452,25 @@ function StepAcademics({ form, update }: { form: any; update: (k: string, v: str
 /* ──────────────────────────────────────────────────── */
 /* Step 3 — Fields of Interest                          */
 /* ──────────────────────────────────────────────────── */
-function StepInterests({ selected, toggle }: { selected: string[]; toggle: (f: string) => void }) {
+
+function StepInterests({
+  selected,
+  toggle,
+}: {
+  selected: string[]
+  toggle: (f: string) => void
+}) {
   return (
     <div className="space-y-8">
       <div>
         <p className="text-[10px] font-black text-[#00a8c0] uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
           <BookOpen size={12} /> Interests
         </p>
-        <h2 className="text-3xl font-black text-[#001e40] tracking-tight">What do you want to study?</h2>
+
+        <h2 className="text-3xl font-black text-[#001e40] tracking-tight">
+          What do you want to study?
+        </h2>
+
         <p className="text-slate-500 mt-2 font-medium text-sm">
           Pick up to <strong>5 fields</strong>. We'll match you with the best programs.
         </p>
@@ -387,6 +479,7 @@ function StepInterests({ selected, toggle }: { selected: string[]; toggle: (f: s
       <div className="flex flex-wrap gap-3">
         {FIELD_OPTIONS.map((f) => {
           const active = selected.includes(f)
+
           return (
             <motion.button
               key={f}
@@ -409,9 +502,13 @@ function StepInterests({ selected, toggle }: { selected: string[]; toggle: (f: s
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
             Selected ({selected.length}/5)
           </p>
+
           <div className="flex flex-wrap gap-2">
             {selected.map((f) => (
-              <Badge key={f} className="bg-cyan-50 text-[#006875] border-none font-bold rounded-full px-4 py-1.5">
+              <Badge
+                key={f}
+                className="bg-cyan-50 text-[#006875] border-none font-bold rounded-full px-4 py-1.5"
+              >
                 {f}
               </Badge>
             ))}
@@ -425,7 +522,14 @@ function StepInterests({ selected, toggle }: { selected: string[]; toggle: (f: s
 /* ──────────────────────────────────────────────────── */
 /* Step 4 — Study Goals                                 */
 /* ──────────────────────────────────────────────────── */
-function StepGoals({ form, update }: { form: any; update: (k: string, v: string) => void }) {
+
+function StepGoals({
+  form,
+  update,
+}: {
+  form: any
+  update: (k: string, v: string) => void
+}) {
   const goals = [
     { key: "bachelor", label: "Bachelor's Degree", icon: "🎓" },
     { key: "master", label: "Master's Degree", icon: "📚" },
@@ -446,7 +550,11 @@ function StepGoals({ form, update }: { form: any; update: (k: string, v: string)
         <p className="text-[10px] font-black text-[#00a8c0] uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
           <Target size={12} /> Goals
         </p>
-        <h2 className="text-3xl font-black text-[#001e40] tracking-tight">What are you aiming for?</h2>
+
+        <h2 className="text-3xl font-black text-[#001e40] tracking-tight">
+          What are you aiming for?
+        </h2>
+
         <p className="text-slate-500 mt-2 font-medium text-sm">
           Final step! This fine-tunes your AI recommendations.
         </p>
@@ -467,9 +575,14 @@ function StepGoals({ form, update }: { form: any; update: (k: string, v: string)
                 }`}
               >
                 <span className="text-2xl">{g.icon}</span>
+
                 {g.label}
+
                 {form.degreeType === g.key && (
-                  <CheckCircle2 size={14} className="text-[#001e40] absolute top-3 right-3" />
+                  <CheckCircle2
+                    size={14}
+                    className="text-[#001e40] absolute top-3 right-3"
+                  />
                 )}
               </motion.button>
             ))}
@@ -502,10 +615,20 @@ function StepGoals({ form, update }: { form: any; update: (k: string, v: string)
 /* ──────────────────────────────────────────────────── */
 /* Shared Field wrapper                                 */
 /* ──────────────────────────────────────────────────── */
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+
+function Field({
+  label,
+  children,
+}: {
+  label: string
+  children: React.ReactNode
+}) {
   return (
     <div className="space-y-2">
-      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">{label}</label>
+      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">
+        {label}
+      </label>
+
       {children}
     </div>
   )
