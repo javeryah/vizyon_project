@@ -1,43 +1,129 @@
-const API_BASE = "http://127.0.0.1:8000";
+// // const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 
-export const apiCall = async (endpoint: string, options: RequestInit = {}) => {
-  const token = localStorage.getItem("access_token");
-  
+// // // Store token in memory (or localStorage in your own environment)
+// // let authToken: string | null = null
+
+// // export const setToken = (token: string) => { authToken = token }
+// // export const getToken = () => authToken
+// // export const clearToken = () => { authToken = null }
+
+// // export async function apiPost(endpoint: string, body: object) {
+// //   const res = await fetch(`${BASE_URL}${endpoint}`, {
+// //     method: "POST",
+// //     headers: { "Content-Type": "application/json" },
+// //     body: JSON.stringify(body),
+// //   })
+// //   const data = await res.json()
+// //   if (!res.ok) throw new Error(data.detail || "Request failed")
+// //   return data
+// // }
+
+// // export async function apiGet(endpoint: string) {
+// //   const res = await fetch(`${BASE_URL}${endpoint}?token=${authToken}`, {
+// //     headers: { "Content-Type": "application/json" },
+// //   })
+// //   const data = await res.json()
+// //   if (!res.ok) throw new Error(data.detail || "Request failed")
+// //   return data
+// // }
+
+
+// // @/lib/api.ts
+// const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+// let authToken: string | null = null;
+
+// export const setToken = (token: string) => {
+//   authToken = token;
+//   localStorage.setItem("authToken", token); // persist
+// };
+
+// export const getToken = () => {
+//   if (!authToken) {
+//     authToken = localStorage.getItem("authToken");
+//   }
+//   return authToken;
+// };
+
+// export const clearToken = () => {
+//   authToken = null;
+//   localStorage.removeItem("authToken");
+// };
+
+// // Improved version
+// export async function apiRequest(
+//   endpoint: string,
+//   options: RequestInit = {}
+// ) {
+//   const token = getToken();
+
+//   const headers: HeadersInit = {
+//     "Content-Type": "application/json",
+//   };
+
+//   if (token) {
+//     headers.Authorization = `Bearer ${token}`;   // Better than query param
+//   }
+
+//   const res = await fetch(`${BASE_URL}${endpoint}`, {
+//     ...options,
+//     headers,
+//   });
+
+//   const data = await res.json().catch(() => ({}));
+
+//   if (!res.ok) {
+//     throw new Error(data.detail || data.message || "Request failed");
+//   }
+
+//   return data;
+// }
+
+// export const apiGet = (endpoint: string) => apiRequest(endpoint, { method: "GET" });
+// export const apiPost = (endpoint: string, body: object) =>
+//   apiRequest(endpoint, { method: "POST", body: JSON.stringify(body) });
+// frontend/lib/api.ts
+// frontend/lib/api.ts
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+
+export const apiRequest = async (
+  endpoint: string,
+  options: RequestInit = {}
+) => {
+  const token = localStorage.getItem("authToken");
+
   const headers: HeadersInit = {
     "Content-Type": "application/json",
   };
 
   if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
+    headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE}${endpoint}`, {
+  const res = await fetch(`${BASE_URL}${endpoint}`, {
     ...options,
     headers,
   });
 
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail || response.statusText);
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.detail || data.message || "Request failed");
   }
 
-  return response.json();
+  return data;
 };
 
-// Auth APIs
-export const registerUser = (data: any) => 
-  apiCall("/register", { method: "POST", body: JSON.stringify(data) });
+export const apiPost = (endpoint: string, body: object) =>
+  apiRequest(endpoint, { method: "POST", body: JSON.stringify(body) });
 
-export const loginUser = (data: any) => 
-  apiCall("/login", { method: "POST", body: JSON.stringify(data) });
+export const apiGet = (endpoint: string) =>
+  apiRequest(endpoint, { method: "GET" });
 
-// Public Data
-export const getUniversities = () => apiCall("/universities");
-export const getPrograms = () => apiCall("/programs");
-export const getScholarships = () => apiCall("/scholarships");
+// Token helpers
+export const setToken = (token: string) => {
+  localStorage.setItem("authToken", token);
+};
 
-// Profile
-export const saveProfile = (data: any) => 
-  apiCall("/profile", { method: "POST", body: JSON.stringify(data) });
-
-export const getProfile = () => apiCall("/profile");
+export const getToken = () => localStorage.getItem("authToken");
+export const clearToken = () => localStorage.removeItem("authToken");

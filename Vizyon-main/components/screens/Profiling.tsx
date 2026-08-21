@@ -265,7 +265,7 @@ export default function ProfilingPage({ onNavigate }: { onNavigate: NavigateFunc
               onClick={() => onNavigate("dashboard")}
               className="hover:text-[#001e40] underline underline-offset-4 decoration-slate-200 transition-colors"
             >
-              Skip for now — I'll complete this later
+              Skip for now &mdash; I&apos;ll complete this later
             </button>
           </p>
         </div>
@@ -282,7 +282,7 @@ function StepAbout({
   form,
   update,
 }: {
-  form: any
+  form: Record<string, string>
   update: (k: string, v: string) => void
 }) {
   return (
@@ -293,7 +293,7 @@ function StepAbout({
         </p>
 
         <h2 className="text-3xl font-black text-[#001e40] tracking-tight">
-          Let's get to know you
+          Let&apos;s get to know you
         </h2>
 
         <p className="text-slate-500 mt-2 font-medium text-sm">
@@ -314,7 +314,7 @@ function StepAbout({
         <Field label="Country of Origin">
           <Select
             value={form.country}
-            onValueChange={(v) => update("country", v)}
+            onValueChange={(v) => update("country", v ?? "")}
           >
             <SelectTrigger className="h-13 bg-slate-50/50 border-slate-100 rounded-2xl font-bold text-[#001e40]">
               <SelectValue placeholder="Select your country" />
@@ -342,7 +342,7 @@ function StepAbout({
         <Field label="Current Education Level">
           <Select
             value={form.educationLevel}
-            onValueChange={(v) => update("educationLevel", v)}
+            onValueChange={(v) => update("educationLevel", v ?? "")}
           >
             <SelectTrigger className="h-13 bg-slate-50/50 border-slate-100 rounded-2xl font-bold text-[#001e40]">
               <SelectValue placeholder="Your current level" />
@@ -369,7 +369,7 @@ function StepAcademics({
   form,
   update,
 }: {
-  form: any
+  form: Record<string, string>
   update: (k: string, v: string) => void
 }) {
   return (
@@ -412,7 +412,7 @@ function StepAcademics({
         <Field label="English Proficiency Test">
           <Select
             value={form.language}
-            onValueChange={(v) => update("language", v)}
+            onValueChange={(v) => update("language", v ?? "")}
           >
             <SelectTrigger className="h-13 bg-slate-50/50 border-slate-100 rounded-2xl font-bold text-[#001e40]">
               <SelectValue placeholder="Select your test" />
@@ -472,7 +472,7 @@ function StepInterests({
         </h2>
 
         <p className="text-slate-500 mt-2 font-medium text-sm">
-          Pick up to <strong>5 fields</strong>. We'll match you with the best programs.
+          Pick up to <strong>5 fields</strong>. We&apos;ll match you with the best programs.
         </p>
       </div>
 
@@ -527,7 +527,7 @@ function StepGoals({
   form,
   update,
 }: {
-  form: any
+  form: Record<string, string>
   update: (k: string, v: string) => void
 }) {
   const goals = [

@@ -7,50 +7,150 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sidebar } from "@/components/sidebar"
 import { motion } from "framer-motion"
-import { ChevronRight, GraduationCap, MapPin, Search, Sparkles, Star, TrendingUp } from "lucide-react"
+import { ChevronRight, GraduationCap, MapPin, Search, Sparkles, Star, TrendingUp, Plus, SlidersHorizontal, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
 import { NavigateFunction } from "@/lib/types"
 import { apiGet } from "@/lib/api"
-
-// Improved University Interface
-interface University {
-  id: string
-  name?: string
-  location?: string
-  type?: string
-  ranking?: string
-  match?: string
-  programs?: string[]
-  tuition?: string
-  image_url?: string
-  scholarship?: boolean
-  featured?: boolean
-}
+import { FindMyFitModal } from "@/components/ui/FindMyFitModal"
+import { AddUniversityModal } from "@/components/ui/AddUniversityModal"
+import { UniversityCard, UniversityCardData } from "@/components/ui/UniversityCard"
+import { EmptyState } from "@/components/ui/EmptyState"
 
 export default function UniversitiesPage({ onNavigate }: { onNavigate: NavigateFunction }) {
   const [search, setSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState("all")
-  const [universities, setUniversities] = useState<University[]>([])
+  const [scholarshipOnly, setScholarshipOnly] = useState(false)
+  const [universities, setUniversities] = useState<UniversityCardData[]>([])
+  const [savedIds, setSavedIds] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+
+  // Modals state
+  const [isFindFitOpen, setIsFindFitOpen] = useState(false)
+  const [isAddManualOpen, setIsAddManualOpen] = useState(false)
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg)
+    setTimeout(() => setToastMessage(null), 3000)
+  }
 
   useEffect(() => {
     apiGet("/universities")
       .then((res) => {
-        const data = (res.data ?? []).map((u: any): University => ({
-          id: u.id || "",
-          name: u.name,
-          location: u.location,
-          type: u.type,
-          ranking: u.ranking,
-          match: u.match,
-          programs: Array.isArray(u.programs) ? u.programs : [],
-          tuition: u.tuition,
-          image_url: u.image_url,
-          scholarship: !!u.scholarship,
-          featured: !!u.featured,
-        }))
-        setUniversities(data)
+        const data = (res.data ?? []).map(
+          (u: {
+            id?: string | number
+            name?: string
+            location?: string
+            type?: string
+            ranking?: number | string
+            match?: number | string
+            programs?: string[]
+            tuition?: string
+            image_url?: string
+            scholarship?: boolean
+            featured?: boolean
+          }): UniversityCardData => ({
+            id: String(u.id || Math.random()),
+            name: u.name || "",
+            location: u.location || "",
+            type: u.type || "",
+            ranking: u.ranking ? (typeof u.ranking === "number" ? `#${u.ranking}` : String(u.ranking)) : "",
+            match: u.match ? (typeof u.match === "number" ? `${u.match}%` : String(u.match)) : "",
+            programs: Array.isArray(u.programs) ? u.programs : [],
+            tuition: u.tuition || "",
+            image_url: u.image_url || "",
+            scholarship: !!u.scholarship,
+            featured: !!u.featured,
+          })
+        )
+
+        // Initial default list fallback if empty
+        if (data.length === 0) {
+          setUniversities([
+            {
+              id: "koc-1",
+              name: "Koç University",
+              location: "Istanbul, Turkey",
+              type: "Private",
+              ranking: "#1 in Turkey",
+              match: "96%",
+              programs: ["Computer Engineering", "Data Science", "Economics"],
+              tuition: "$19,500 / yr",
+              scholarship: true,
+              featured: true,
+              image_url: "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?q=80&w=800&auto=format&fit=crop",
+            },
+            {
+              id: "sabanci-2",
+              name: "Sabancı University",
+              location: "Istanbul, Turkey",
+              type: "Private",
+              ranking: "#2 in Turkey",
+              match: "92%",
+              programs: ["Computer Science", "Industrial Eng", "Management"],
+              tuition: "$18,000 / yr",
+              scholarship: true,
+              featured: true,
+              image_url: "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=800&auto=format&fit=crop",
+            },
+            {
+              id: "itu-3",
+              name: "Istanbul Technical University",
+              location: "Istanbul, Turkey",
+              type: "Public",
+              ranking: "#3 Engineering",
+              match: "88%",
+              programs: ["Artificial Intelligence", "Aeronautical Eng", "Architecture"],
+              tuition: "$2,500 / yr",
+              scholarship: false,
+              featured: false,
+              image_url: "https://images.unsplash.com/photo-1592280771190-3e2e4d571952?q=80&w=800&auto=format&fit=crop",
+            },
+            {
+              id: "metu-4",
+              name: "Middle East Technical University",
+              location: "Ankara, Turkey",
+              type: "Public",
+              ranking: "#1 Public Univ",
+              match: "85%",
+              programs: ["Software Engineering", "Mechanical Eng", "Physics"],
+              tuition: "$2,800 / yr",
+              scholarship: true,
+              featured: false,
+              image_url: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop",
+            },
+            {
+              id: "bilkent-5",
+              name: "Bilkent University",
+              location: "Ankara, Turkey",
+              type: "Private",
+              ranking: "Top Research Univ",
+              match: "83%",
+              programs: ["Electrical & Electronics", "International Relations"],
+              tuition: "$14,500 / yr",
+              scholarship: true,
+              featured: false,
+              image_url: "https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?q=80&w=800&auto=format&fit=crop",
+            },
+            {
+              id: "bogazici-6",
+              name: "Boğaziçi University",
+              location: "Istanbul, Turkey",
+              type: "Public",
+              ranking: "Top Liberal Arts & Science",
+              match: "80%",
+              programs: ["Business Admin", "Molecular Biology", "Civil Eng"],
+              tuition: "$3,000 / yr",
+              scholarship: false,
+              featured: false,
+              image_url: "https://images.unsplash.com/photo-1519452635265-7b1fbfd1e4e0?q=80&w=800&auto=format&fit=crop",
+            },
+          ])
+        } else {
+          setUniversities(data)
+        }
       })
       .catch((err) => {
         console.error(err)
@@ -59,23 +159,52 @@ export default function UniversitiesPage({ onNavigate }: { onNavigate: NavigateF
       .finally(() => setLoading(false))
   }, [])
 
+  // Add custom university manually
+  const handleAddCustomUniversity = (newUni: UniversityCardData) => {
+    setUniversities((prev) => [newUni, ...prev])
+    showToast(`Added "${newUni.name}" to your university list!`)
+  }
+
+  // Toggle Save to shortlist
+  const handleToggleSave = (uni: UniversityCardData) => {
+    if (savedIds.includes(uni.id)) {
+      setSavedIds((prev) => prev.filter((id) => id !== uni.id))
+      showToast(`Removed "${uni.name}" from shortlist`)
+    } else {
+      setSavedIds((prev) => [...prev, uni.id])
+      showToast(`Saved "${uni.name}" to your shortlist!`)
+    }
+  }
+
+  // Add to planner action
+  const handleAddToPlanner = (uni: UniversityCardData) => {
+    showToast(`Added application timeline for "${uni.name}" to My Planner`)
+    // Also mark as saved if not already
+    if (!savedIds.includes(uni.id)) {
+      setSavedIds((prev) => [...prev, uni.id])
+    }
+  }
+
   // Safe filtering
   const filtered = universities.filter((u) => {
     const matchSearch =
       (u.name?.toLowerCase() ?? "").includes(search.toLowerCase()) ||
-      (u.location?.toLowerCase() ?? "").includes(search.toLowerCase())
+      (u.location?.toLowerCase() ?? "").includes(search.toLowerCase()) ||
+      (u.programs ?? []).some((p) => p.toLowerCase().includes(search.toLowerCase()))
 
     const matchType =
       typeFilter === "all" ||
       (u.type?.toLowerCase() ?? "") === typeFilter.toLowerCase()
 
-    return matchSearch && matchType
+    const matchScholarship = !scholarshipOnly || u.scholarship
+
+    return matchSearch && matchType && matchScholarship
   })
 
   // Live stats
   const scholarshipCount = universities.filter((u) => u.scholarship).length
   const matchCount = universities.filter((u) => {
-    const matchScore = parseInt(u.match || "0")
+    const matchScore = parseInt(String(u.match || "0"))
     return matchScore >= 75
   }).length
 
@@ -83,59 +212,113 @@ export default function UniversitiesPage({ onNavigate }: { onNavigate: NavigateF
     <div className="flex min-h-screen bg-[#f7f9fb]">
       <Sidebar currentScreen="universities" onNavigate={onNavigate} />
 
-      <main className="flex-1 ml-64 p-10 max-w-7xl mx-auto w-full">
-        {/* Header */}
-        <header className="mb-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+      <main className="flex-1 ml-64 p-10 max-w-7xl mx-auto w-full relative">
+        {/* Toast Notification */}
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="fixed top-6 right-10 z-50 bg-[#001e40] text-white px-5 py-3 rounded-2xl shadow-2xl border border-white/20 flex items-center gap-3 text-xs font-bold"
+          >
+            <CheckCircle2 size={16} className="text-[#00e3fd]" />
+            <span>{toastMessage}</span>
+          </motion.div>
+        )}
+
+        {/* Page Header */}
+        <header className="mb-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 pb-6 border-b border-slate-200/60">
           <div>
-            <h2 className="text-4xl font-black text-[#001e40] tracking-tight">Universities</h2>
-            <p className="text-slate-500 mt-2 font-medium">Explore top Turkish universities matched to your profile.</p>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Discovery Hub</span>
+              <span className="text-slate-300">•</span>
+              <Badge className="bg-[#9cf0ff]/30 text-[#006875] border-none font-bold text-[10px] px-3 py-0.5 rounded-full flex items-center gap-1.5">
+                <Sparkles size={12} />
+                AI Match Active
+              </Badge>
+            </div>
+            <h2 className="text-4xl font-black text-[#001e40] tracking-tight">Universities Directory</h2>
+            <p className="text-slate-500 mt-1 font-medium text-sm">
+              Discover, compare, and shortlist top Turkish universities tailored to your academic profile.
+            </p>
           </div>
-          <Badge className="bg-[#9cf0ff]/20 text-[#006875] border-none font-bold py-2 px-5 rounded-full flex items-center gap-2 animate-pulse">
-            <Sparkles size={16} />
-            AI Match Active
-          </Badge>
+
+          {/* TWO PRIMARY ACTIONS (Requirement #1) */}
+          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+            {/* BUTTON 1: Find My Fit (Primary CTA) */}
+            <Button
+              onClick={() => setIsFindFitOpen(true)}
+              className="h-13 px-7 bg-gradient-to-r from-[#001e40] via-[#003366] to-[#001e40] hover:from-[#002d5e] hover:to-[#004080] text-white rounded-2xl font-black text-sm shadow-xl hover:shadow-cyan-950/20 gap-2.5 active:scale-95 transition-all border border-cyan-400/30"
+            >
+              <Sparkles size={18} className="text-[#00e3fd] animate-pulse" />
+              <span>Find My Fit</span>
+            </Button>
+
+            {/* BUTTON 2: Add Manually (Secondary CTA) */}
+            <Button
+              variant="outline"
+              onClick={() => setIsAddManualOpen(true)}
+              className="h-13 px-6 bg-white hover:bg-slate-50 text-[#001e40] border-slate-200 rounded-2xl font-bold text-sm shadow-sm gap-2 active:scale-95 transition-all"
+            >
+              <Plus size={18} className="text-slate-600" />
+              <span>Add Manually</span>
+            </Button>
+          </div>
         </header>
 
         {/* Filter Bar */}
-        <div className="bg-white/70 backdrop-blur-xl p-6 rounded-[28px] border border-white shadow-sm mb-10 flex flex-col md:flex-row gap-4 items-end">
-          <div className="flex-1 space-y-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Search</label>
-            <div className="relative">
-              <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="University name or city..."
-                className="h-12 pl-12 bg-slate-50/50 border-slate-100 rounded-xl font-bold text-[#001e40]"
-              />
+        <div className="bg-white/80 backdrop-blur-xl p-6 rounded-[32px] border border-white shadow-sm mb-10 space-y-4">
+          <div className="flex flex-col md:flex-row gap-4 items-end">
+            <div className="flex-1 space-y-2 w-full">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">
+                Search University / City / Program
+              </label>
+              <div className="relative">
+                <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="e.g. Koç, Istanbul, Computer Engineering..."
+                  className="h-12 pl-12 bg-slate-50/70 border-slate-100 rounded-2xl font-bold text-[#001e40]"
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="w-full md:w-48 space-y-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Type</label>
-            <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v ?? "all")}>
-              <SelectTrigger className="h-12 bg-slate-50/50 border-slate-100 rounded-xl font-bold text-[#001e40]">
-                <SelectValue placeholder="All Types" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="public">Public</SelectItem>
-                <SelectItem value="private">Private</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+            <div className="w-full md:w-48 space-y-2">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Type</label>
+              <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v ?? "all")}>
+                <SelectTrigger className="h-12 bg-slate-50/70 border-slate-100 rounded-2xl font-bold text-[#001e40]">
+                  <SelectValue placeholder="All Types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="public">Public</SelectItem>
+                  <SelectItem value="private">Private</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-          <Button className="h-12 px-8 bg-[#001e40] hover:bg-[#003366] text-white rounded-xl font-black shadow-lg gap-2">
-            <Search size={18} /> Search
-          </Button>
+            <Button
+              onClick={() => setScholarshipOnly(!scholarshipOnly)}
+              variant={scholarshipOnly ? "default" : "outline"}
+              className={`h-12 px-6 rounded-2xl font-bold text-xs gap-2 transition-all ${
+                scholarshipOnly
+                  ? "bg-[#001e40] text-white shadow-md"
+                  : "bg-slate-50 border-slate-100 text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <SlidersHorizontal size={16} />
+              {scholarshipOnly ? "Scholarships Only" : "Filter Scholarship"}
+            </Button>
+          </div>
         </div>
 
-        {/* Live Stats */}
-        <div className="grid grid-cols-3 gap-6 mb-10">
+        {/* Live Stats Row */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
           {[
             { label: "Universities Listed", value: String(universities.length), icon: <GraduationCap className="text-blue-500" size={22} /> },
-            { label: "AI Matches Found", value: String(matchCount), icon: <Sparkles className="text-cyan-500" size={22} /> },
-            { label: "Scholarship Options", value: String(scholarshipCount), icon: <TrendingUp className="text-emerald-500" size={22} /> },
+            { label: "High AI Match Fit", value: String(matchCount), icon: <Sparkles className="text-cyan-500" size={22} /> },
+            { label: "Scholarship Grants", value: String(scholarshipCount), icon: <TrendingUp className="text-emerald-500" size={22} /> },
           ].map((s) => (
             <div key={s.label} className="bg-white p-6 rounded-[28px] border border-slate-50 shadow-sm flex items-center gap-5">
               <div className="p-3 bg-slate-50 rounded-2xl">{s.icon}</div>
@@ -149,15 +332,15 @@ export default function UniversitiesPage({ onNavigate }: { onNavigate: NavigateF
           ))}
         </div>
 
-        {/* Main Content */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {/* Main Content Grid */}
+        <div>
           {loading ? (
             <div className="col-span-3 flex flex-col items-center justify-center py-24 gap-4">
-              <div className="w-10 h-10 border-4 border-[#001e40] border-t-transparent rounded-full animate-spin" />
-              <p className="text-slate-400 font-bold">Loading universities...</p>
+              <div className="w-10 h-10 border-4 border-[#001e40] border-t-[#00e3fd] rounded-full animate-spin" />
+              <p className="text-slate-400 font-bold text-sm">Loading universities...</p>
             </div>
           ) : error ? (
-            <div className="col-span-3 text-center py-24">
+            <div className="col-span-3 text-center py-20">
               <p className="text-rose-500 font-bold">{error}</p>
               <Button
                 onClick={() => window.location.reload()}
@@ -167,100 +350,29 @@ export default function UniversitiesPage({ onNavigate }: { onNavigate: NavigateF
               </Button>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="col-span-3 text-center py-24">
-              <p className="text-slate-400 font-bold text-lg">No universities found.</p>
-              <p className="text-slate-300 text-sm mt-1">Try adjusting your search or filter.</p>
-            </div>
+            <EmptyState
+              title="No universities match your search"
+              description="Try adjusting your search criteria or clear your active filters."
+              actionLabel="Reset Filters"
+              onAction={() => {
+                setSearch("")
+                setTypeFilter("all")
+                setScholarshipOnly(false)
+              }}
+            />
           ) : (
-            filtered.map((uni, i) => (
-              <motion.div
-                key={uni.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.07 }}
-                className={`group bg-white rounded-[32px] border overflow-hidden hover:shadow-2xl transition-all duration-500 flex flex-col ${
-                  uni.featured ? "border-[#00e3fd]/40 shadow-lg shadow-cyan-100/50" : "border-slate-50 shadow-sm"
-                }`}
-              >
-                {/* Image Section */}
-                <div className="h-40 relative overflow-hidden">
-                  <img
-                    src={uni.image_url || "/placeholder-university.jpg"}
-                    alt={uni.name || "University"}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/placeholder-university.jpg"
-                    }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#001e40]/60 to-transparent" />
-
-                  <div className="absolute top-4 left-4 flex gap-2">
-                    {uni.featured && (
-                      <span className="bg-[#00e3fd] text-[#001f24] text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-widest flex items-center gap-1">
-                        <Star size={10} /> Top Match
-                      </span>
-                    )}
-                    {uni.scholarship && (
-                      <span className="bg-emerald-400 text-emerald-900 text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-widest">
-                        Scholarship
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-black text-[#001e40] shadow-sm">
-                    {uni.match || "—"} MATCH
-                  </div>
-
-                  <div className="absolute bottom-4 left-4 flex items-center gap-1.5 text-white">
-                    <MapPin size={12} />
-                    <span className="text-xs font-bold">{uni.location || "Turkey"}</span>
-                  </div>
-                </div>
-
-                {/* Body */}
-                <div className="p-7 flex flex-col flex-1 space-y-5">
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-black text-[#001e40] text-lg leading-tight tracking-tight">
-                        {uni.name || "Unnamed University"}
-                      </h3>
-                      <Badge variant="outline" className="shrink-0 text-[9px] font-black uppercase tracking-widest border-slate-100 text-slate-400 rounded-full">
-                        {uni.type || "N/A"}
-                      </Badge>
-                    </div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
-                      {uni.ranking || "Ranking not available"}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {(uni.programs || []).slice(0, 3).map((p, idx) => (
-                      <span key={idx} className="text-[10px] font-bold bg-slate-50 text-slate-600 px-3 py-1.5 rounded-xl">
-                        {p}
-                      </span>
-                    ))}
-                    {(uni.programs?.length ?? 0) > 3 && (
-                      <span className="text-[10px] font-bold bg-slate-50 text-slate-400 px-3 py-1.5 rounded-xl">
-                        +{(uni.programs?.length ?? 0) - 3} more
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1 border-t border-slate-50 mt-auto">
-                    <div>
-                      <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Avg. Tuition</p>
-                      <p className="text-sm font-black text-[#006875]">{uni.tuition || "—"}</p>
-                    </div>
-                    <Button
-                      onClick={() => onNavigate("university-detail", { id: uni.id })}
-                      className="h-10 px-5 bg-[#001e40] hover:bg-[#003366] text-white rounded-xl font-black text-xs shadow-md gap-1.5 active:scale-95 transition-all"
-                    >
-                      View <ChevronRight size={14} />
-                    </Button>
-                  </div>
-                </div>
-              </motion.div>
-            ))
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {filtered.map((uni) => (
+                <UniversityCard
+                  key={uni.id}
+                  university={uni}
+                  isSaved={savedIds.includes(uni.id)}
+                  onViewDetails={(id) => onNavigate("university-detail", { id })}
+                  onSave={handleToggleSave}
+                  onAddToPlanner={handleAddToPlanner}
+                />
+              ))}
+            </div>
           )}
         </div>
 
@@ -279,6 +391,20 @@ export default function UniversitiesPage({ onNavigate }: { onNavigate: NavigateF
           </div>
         </footer>
       </main>
+
+      {/* Modals */}
+      <FindMyFitModal
+        isOpen={isFindFitOpen}
+        onClose={() => setIsFindFitOpen(false)}
+        onSelectUniversity={(id) => onNavigate("university-detail", { id })}
+        onSaveToPlanner={(uni) => handleAddToPlanner(uni)}
+      />
+
+      <AddUniversityModal
+        isOpen={isAddManualOpen}
+        onClose={() => setIsAddManualOpen(false)}
+        onAddUniversity={handleAddCustomUniversity}
+      />
     </div>
   )
 }

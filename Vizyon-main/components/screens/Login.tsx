@@ -30,8 +30,8 @@ export default function LoginPage({ onNavigate }: { onNavigate?: NavigateFunctio
       const data = await apiPost("/login", { email, password })
       setToken(data.access_token)
       if (onNavigate) onNavigate("profiling")
-    } catch (err: any) {
-      setError(err.message || "Invalid credentials.")
+    } catch (err: unknown) {
+      setError((err as Error).message || "Invalid credentials.")
     } finally {
       setIsLoading(false)
     }

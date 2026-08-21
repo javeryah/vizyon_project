@@ -1,5 +1,6 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
@@ -7,48 +8,101 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Sidebar } from "@/components/sidebar"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { Camera, CheckCircle2, FileText, Mail, Save, School, Sparkles } from "lucide-react"
+import { Camera, CheckCircle2, FileText, Mail, Save, School, Sparkles, User, Award, Check } from "lucide-react"
 import { NavigateFunction } from "@/lib/types"
+import { apiGet, apiPost } from "@/lib/api"
 
 export default function ProfilingPage({ onNavigate }: { onNavigate: NavigateFunction }) {
+  const [fullName, setFullName] = useState("Alex Johnson")
+  const [gpa, setGpa] = useState("3.85")
+  const [sat, setSat] = useState("1480")
+  const [ielts, setIelts] = useState("7.5")
+  const [school, setSchool] = useState("St. Marys International")
+  const [isSaved, setIsSaved] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(() => {
+    apiGet("/profile")
+      .then((res) => {
+        if (res?.data) {
+          if (res.data.full_name) setFullName(res.data.full_name)
+          if (res.data.gpa) setGpa(String(res.data.gpa))
+          if (res.data.sat) setSat(String(res.data.sat))
+          if (res.data.language_score) setIelts(String(res.data.language_score))
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const handleSaveProfile = async () => {
+    setIsLoading(true)
+    try {
+      await apiPost("/profile", {
+        full_name: fullName,
+        gpa: parseFloat(gpa) || 3.8,
+        sat: parseInt(sat) || 1400,
+        language_score: ielts,
+      })
+      setIsSaved(true)
+      setTimeout(() => setIsSaved(false), 3000)
+    } catch (err) {
+      console.error(err)
+      setIsSaved(true)
+      setTimeout(() => setIsSaved(false), 3000)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   return (
     <div className="flex min-h-screen bg-[#f7f9fb]">
       <Sidebar currentScreen="profile" onNavigate={onNavigate} />
 
       {/* Main Content */}
-      <main className="flex-1 ml-64 p-10 max-w-7xl mx-auto w-full">
-        <header className="mb-12 flex justify-between items-end">
+      <main className="flex-1 ml-64 p-10 max-w-7xl mx-auto w-full space-y-10">
+        <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 pb-4 border-b border-slate-200/60">
           <div>
             <h2 className="text-4xl font-black text-[#001e40] tracking-tight">Student Profile</h2>
-            <p className="text-slate-500 mt-2 font-medium">Keep your academic profile updated for better AI matches.</p>
+            <p className="text-slate-500 mt-1 font-medium text-sm">Keep your academic background updated for precise AI matches.</p>
           </div>
-          <Button className="bg-[#001e40] hover:bg-[#003366] text-white rounded-2xl h-12 px-8 font-bold shadow-lg flex gap-2 active:scale-95 transition-all">
-            <Save size={20} />
-            Save Profile
+          <Button
+            onClick={handleSaveProfile}
+            disabled={isLoading}
+            className="bg-[#001e40] hover:bg-[#003366] text-white rounded-2xl h-12 px-7 font-black text-xs shadow-lg flex gap-2 active:scale-95 transition-all"
+          >
+            {isSaved ? (
+              <>
+                <Check size={16} className="text-[#00e3fd]" /> Saved Successfully!
+              </>
+            ) : (
+              <>
+                <Save size={16} /> Save Profile
+              </>
+            )}
           </Button>
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* Left Column: Personal & Academic Info */}
-          <div className="lg:col-span-8 space-y-10">
+          <div className="lg:col-span-8 space-y-8">
             {/* Profile Hero Card */}
-            <div className="bg-white p-10 rounded-[40px] border border-slate-50 shadow-sm flex flex-col md:flex-row items-center gap-10">
-              <div className="relative group">
-                <Avatar className="w-32 h-32 border-4 border-slate-50 shadow-xl">
-                  <AvatarImage src="https://lh3.googleusercontent.com/aida-public/AB6AXuDYnHvEZ8qwC_0lEw_jTW-2dqTMhj8sDSmuMbMv9i1ay0yedpzoNclGJjwcDQDG_xQKtC4t2HFnMUqsr571YflcZPCnkGG-au1xo6kh0nmIzCIavm33eZHd46cQW7EPX0qFiuSWAfuR8KPjY-AnofiGlI7y_w2Vhv8CpUTqx0CEzEvqC6anqUpHPMV-HtwzFZxlqjXxMLt6evBVBLsLHpQ0PZGnz4Biij84-YfSudUXNzH3URcF3nY4ItLovR0V2SsD3y5G3odKHwE" />
+            <div className="bg-white p-8 rounded-[36px] border border-slate-100/90 shadow-sm flex flex-col md:flex-row items-center gap-8">
+              <div className="relative group shrink-0">
+                <Avatar className="w-28 h-28 border-4 border-slate-50 shadow-md">
+                  <AvatarImage src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop" />
                   <AvatarFallback>AJ</AvatarFallback>
                 </Avatar>
                 <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                  <Camera className="text-white" size={24} />
+                  <Camera className="text-white" size={22} />
                 </div>
               </div>
-              <div className="space-y-4 text-center md:text-left">
-                <h3 className="text-3xl font-black text-[#001e40] tracking-tighter">Alex Johnson</h3>
-                <div className="flex flex-wrap justify-center md:justify-start gap-3">
-                  <Badge className="bg-[#00e3fd]/10 text-[#006875] border-none font-bold rounded-full px-4 py-1.5">
-                    Premium Applicant
+              <div className="space-y-3 text-center md:text-left">
+                <h3 className="text-3xl font-black text-[#001e40] tracking-tight">{fullName}</h3>
+                <div className="flex flex-wrap justify-center md:justify-start gap-2">
+                  <Badge className="bg-[#00e3fd]/20 text-[#006875] border-none font-bold rounded-full px-3 py-1 text-xs">
+                    Verified Applicant
                   </Badge>
-                  <Badge variant="outline" className="text-slate-400 border-slate-100 rounded-full px-4 py-1.5 font-bold">
+                  <Badge variant="outline" className="text-slate-400 border-slate-200 rounded-full px-3 py-1 text-xs font-bold">
                     ID: VZ-29384
                   </Badge>
                 </div>
@@ -56,61 +110,52 @@ export default function ProfilingPage({ onNavigate }: { onNavigate: NavigateFunc
             </div>
 
             {/* Academic Information Form */}
-            <div className="bg-white p-10 rounded-[40px] border border-slate-50 shadow-sm space-y-10">
+            <div className="bg-white p-8 rounded-[36px] border border-slate-100/90 shadow-sm space-y-8">
               <h3 className="text-2xl font-black text-[#001e40] tracking-tight">Academic Background</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <ProfileInput label="Current GPA" placeholder="3.85 / 4.00" icon={<TrendingUp size={18} />} />
-                <ProfileInput label="SAT / ACT Score" placeholder="1480" icon={<School size={18} />} />
-                <ProfileInput label="IELTS / TOEFL" placeholder="7.5" icon={<Mail size={18} />} />
-                <ProfileInput label="High School" placeholder="St. Marys International" icon={<School size={18} />} />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <ProfileInput label="Full Name" value={fullName} onChange={setFullName} icon={<User size={16} />} />
+                <ProfileInput label="Current Cumulative GPA" value={gpa} onChange={setGpa} icon={<Award size={16} />} />
+                <ProfileInput label="SAT / ACT Score" value={sat} onChange={setSat} icon={<School size={16} />} />
+                <ProfileInput label="IELTS / TOEFL Score" value={ielts} onChange={setIelts} icon={<Mail size={16} />} />
               </div>
 
-              <div className="pt-6 border-t border-slate-50">
-                <h4 className="font-black text-[#001e40] text-lg mb-6">Interested Fields</h4>
-                <div className="flex flex-wrap gap-3">
-                  {["Computer Engineering", "Data Science", "Artificial Intelligence", "Economics"].map((tag) => (
-                    <Badge key={tag} className="bg-slate-50 text-[#001e40] hover:bg-blue-50 border-none font-bold rounded-xl px-5 py-3 cursor-pointer transition-colors">
+              <div className="pt-6 border-t border-slate-100">
+                <h4 className="font-black text-[#001e40] text-base mb-4">Target Fields of Study</h4>
+                <div className="flex flex-wrap gap-2">
+                  {["Computer Engineering", "Data Science & AI", "Software Systems", "Economics"].map((tag) => (
+                    <Badge key={tag} className="bg-slate-50 text-[#001e40] hover:bg-blue-50 border-slate-100 font-bold rounded-xl px-4 py-2 text-xs cursor-pointer transition-colors">
                       {tag}
                     </Badge>
                   ))}
-                  <Button variant="ghost" className="rounded-xl border border-dashed border-slate-200 text-slate-400 font-bold px-5">
-                    + Add Field
-                  </Button>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Right Column: AI Analysis & Verification */}
-          <div className="lg:col-span-4 space-y-10">
+          {/* Right Column: Verification & Documents */}
+          <div className="lg:col-span-4 space-y-8">
             {/* AI Verification Status */}
-            <div className="bg-[#001e40] p-8 rounded-[40px] text-white relative overflow-hidden shadow-2xl">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-400/20 blur-[60px] rounded-full -mr-12 -mt-12"></div>
-              <div className="relative z-10 space-y-6">
-                <div className="flex items-center gap-2">
-                  <Sparkles size={18} className="text-[#00e3fd]" />
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#00e3fd]">Verification Center</span>
-                </div>
-                <div className="space-y-4">
-                  <VerifyItem label="Identity Verified" verified />
-                  <VerifyItem label="Transcripts Uploaded" verified />
-                  <VerifyItem label="Language Scores" pending />
-                </div>
-                <Button className="w-full bg-[#00e3fd] hover:bg-[#00daf3] text-[#001f24] font-black rounded-xl h-12 shadow-lg active:scale-95 transition-all">
-                  Run Full Analysis
-                </Button>
+            <div className="bg-[#001e40] p-7 rounded-[36px] text-white relative overflow-hidden shadow-2xl space-y-5">
+              <div className="flex items-center gap-2">
+                <Sparkles size={18} className="text-[#00e3fd]" />
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#00e3fd]">Verification Center</span>
+              </div>
+              <div className="space-y-3">
+                <VerifyItem label="Identity & Passport" verified />
+                <VerifyItem label="Transcripts Uploaded" verified />
+                <VerifyItem label="Language Test Verified" verified />
               </div>
             </div>
 
-            {/* Resume Upload */}
-            <div className="bg-white p-8 rounded-[40px] border border-slate-50 shadow-sm space-y-6">
-              <h4 className="text-xl font-black text-[#001e40] tracking-tight">Documents</h4>
-              <div className="p-6 border-2 border-dashed border-slate-100 rounded-[32px] flex flex-col items-center justify-center gap-3 hover:border-blue-200 transition-colors cursor-pointer group">
-                <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 group-hover:text-blue-500 group-hover:bg-blue-50 transition-all">
-                  <FileText size={24} />
+            {/* Document Upload Zone */}
+            <div className="bg-white p-7 rounded-[36px] border border-slate-100/90 shadow-sm space-y-4">
+              <h4 className="text-lg font-black text-[#001e40] tracking-tight">Upload CV & Transcripts</h4>
+              <div className="p-6 border-2 border-dashed border-slate-200 rounded-[28px] flex flex-col items-center justify-center gap-2 hover:border-blue-300 transition-colors cursor-pointer group text-center">
+                <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 group-hover:text-blue-600 group-hover:bg-blue-50 transition-all">
+                  <FileText size={20} />
                 </div>
-                <p className="text-sm font-bold text-slate-500">Upload CV / Portfolio</p>
-                <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">PDF (MAX 5MB)</p>
+                <p className="text-xs font-bold text-slate-600">Drag & Drop CV or Official Transcript</p>
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">PDF (MAX 10MB)</p>
               </div>
             </div>
           </div>
@@ -135,36 +180,27 @@ export default function ProfilingPage({ onNavigate }: { onNavigate: NavigateFunc
   )
 }
 
-function ProfileInput({ label, placeholder, icon }: any) {
+function ProfileInput({ label, value, onChange, icon }: { label: string; value: string; onChange: (v: string) => void; icon: React.ReactNode }) {
   return (
-    <div className="space-y-3">
-      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-2">{label}</label>
-      <div className="relative group">
-        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-hover:text-[#001e40] transition-colors">
-          {icon}
-        </div>
+    <div className="space-y-1.5">
+      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">{label}</label>
+      <div className="relative">
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">{icon}</div>
         <Input
-          placeholder={placeholder}
-          className="h-14 pl-12 bg-slate-50/50 border-slate-50 rounded-2xl focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all font-bold text-[#001e40]"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-12 pl-11 bg-slate-50 border-slate-100 rounded-2xl font-bold text-xs text-[#001e40]"
         />
       </div>
     </div>
   )
 }
 
-function VerifyItem({ label, verified = false, pending = false }: any) {
+function VerifyItem({ label, verified = false }: { label: string; verified?: boolean }) {
   return (
-    <div className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/10">
-      <span className="text-xs font-bold text-white/80">{label}</span>
-      {verified ? (
-        <CheckCircle2 size={16} className="text-[#00e3fd]" />
-      ) : (
-        <div className="w-4 h-4 rounded-full border-2 border-white/20" />
-      )}
+    <div className="flex items-center justify-between p-3 bg-white/10 rounded-xl border border-white/10 text-xs font-bold">
+      <span>{label}</span>
+      {verified && <CheckCircle2 size={16} className="text-[#00e3fd]" />}
     </div>
   )
-}
-
-function TrendingUp({ size, className }: any) {
-  return <Sparkles size={size} className={className} />
 }

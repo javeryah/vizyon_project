@@ -39,7 +39,7 @@ export default function Footer() {
   )
 }
 
-function FooterCol({ title, items }: { title: string, items: any[] }) {
+function FooterCol({ title, items }: { title: string; items: (string | React.ReactNode)[] }) {
   return (
     <div>
       <h5 className="font-bold text-[#001e40] mb-8 uppercase tracking-widest text-[10px]">{title}</h5>

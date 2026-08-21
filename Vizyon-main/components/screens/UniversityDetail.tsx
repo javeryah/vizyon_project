@@ -1,311 +1,306 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Progress } from "@/components/ui/progress"
-import { LayoutDashboard, GraduationCap, Sparkles, FileText, Calendar, Settings, HelpCircle, LogOut, Locate, MapPin, Star, Bookmark, ArrowLeftRight, Search, ChevronRight, Globe, CheckCircle, Verified, History, User, Building, Landmark, Rocket, AlarmClock, DollarSign, BookOpen, BrainCircuit } from "lucide-react"
-import Link from "next/link"
+import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
 import { Sidebar } from "@/components/sidebar"
 import { NavigateFunction } from "@/lib/types"
+import { getUniversityDetails, DetailedUniversity } from "@/lib/university-detail-types"
+import { UniversityHero } from "@/components/ui/university-detail/UniversityHero"
+import { UniversityStatsBar } from "@/components/ui/university-detail/UniversityStatsBar"
+import { SectionTabs } from "@/components/ui/university-detail/SectionTabs"
+import { MatchScoreCard } from "@/components/ui/university-detail/MatchScoreCard"
+import { ProgramCardSection } from "@/components/ui/university-detail/ProgramCard"
+import { AdmissionTimeline } from "@/components/ui/university-detail/AdmissionTimeline"
+import { EligibilityCard } from "@/components/ui/university-detail/EligibilityCard"
+import { ScholarshipSection } from "@/components/ui/university-detail/ScholarshipCard"
+import { RequirementChecklist } from "@/components/ui/university-detail/RequirementChecklist"
+import { StickyActionPanel } from "@/components/ui/university-detail/StickyActionPanel"
 
-export default function UniversityDetailsPage({ id, onNavigate }: { id: string | null, onNavigate?: NavigateFunction }) {
+import {
+  CheckCircle,
+  Landmark,
+  BookOpen,
+  FlaskConical,
+  Globe2,
+  DollarSign,
+  Building,
+  MapPin,
+  Bus,
+  Sparkles,
+  ArrowRight
+} from "lucide-react"
+
+export default function UniversityDetailsPage({
+  id,
+  onNavigate,
+}: {
+  id: string | null
+  onNavigate?: NavigateFunction
+}) {
+  const [university, setUniversity] = useState<DetailedUniversity>(() => getUniversityDetails(id))
+  const [saved, setSaved] = useState(false)
+  const [actionNotice, setActionNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    setUniversity(getUniversityDetails(id))
+  }, [id])
+
+  const showNotice = (msg: string) => {
+    setActionNotice(msg)
+    setTimeout(() => setActionNotice(null), 3000)
+  }
+
+  const handleToggleSave = () => {
+    setSaved(!saved)
+    showNotice(saved ? `Removed ${university.name} from shortlist` : `Saved ${university.name} to your shortlist!`)
+  }
+
+  const handleAddToPlanner = () => {
+    showNotice(`Added application timeline for ${university.name} to My Planner!`)
+    if (onNavigate) {
+      // Optional slight delay or immediate navigation if desired
+    }
+  }
+
+  const handleStartApplication = () => {
+    showNotice(`Started application journey for ${university.name}!`)
+  }
+
+  const scrollToSection = (sectionId: string) => {
+    const el = document.getElementById(sectionId)
+    if (el) {
+      const yOffset = -90
+      const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset
+      window.scrollTo({ top: y, behavior: "smooth" })
+    }
+  }
+
   return (
-    <div className="flex min-h-screen bg-[#f7f9fb]">
+    <div className="flex min-h-screen bg-[#f7f9fb] selection:bg-cyan-100 selection:text-cyan-900">
       <Sidebar currentScreen="university-detail" onNavigate={onNavigate} />
 
-      {/* Main Content */}
-      <main className="flex-1 ml-64 min-h-screen relative">
-        {/* Hero Banner */}
-        <section className="relative h-[440px] w-full overflow-hidden">
-          <motion.img 
-            initial={{ scale: 1.1 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 1.5 }}
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBTltCfbmstZ5yJvC0suj_IdhfA8o6pWFYHDV0nrSjEU_Qgpb8rOALXef5PC8_Ov9yth5abeh1l0Qrw7SEV6RorD-YtRbXRNpOm6wPEnNfe2VPeY4QPR62MRPNKRaJdIzSLqcNyktikP2pg68BLqDbz0Lh6_AR0C0OqCOW458NJBALmQFPSMq9XxzMq4msOdCPHcQDUBSjgz5dRiavLqHIANFWvVtPHBtBDwTaU_uuP9kRLT0FLKI9dXONXX34mJJoIsWNIVjN3Uuw" 
-            alt="University Campus"
-            className="w-full h-full object-cover"
+      {/* Main Content Area */}
+      <main className="flex-1 ml-64 min-h-screen relative flex flex-col justify-between">
+        {/* Floating Toast Notification */}
+        {actionNotice && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="fixed top-6 right-10 z-50 bg-[#001e40] text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-[#00e3fd]/30 flex items-center gap-3 text-xs font-bold"
+          >
+            <CheckCircle size={18} className="text-[#00e3fd]" />
+            <span>{actionNotice}</span>
+          </motion.div>
+        )}
+
+        <div>
+          {/* 1. Dynamic University Hero Header */}
+          <UniversityHero
+            university={university}
+            onBack={() => onNavigate && onNavigate("universities")}
+            onToggleSave={handleToggleSave}
+            onAddToPlanner={handleAddToPlanner}
+            onStartApplication={handleStartApplication}
+            isSaved={saved}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#001e40] via-[#001e40]/40 to-transparent flex flex-col justify-end p-10">
-            <div className="max-w-7xl mx-auto w-full">
-              <div className="flex items-center gap-3 mb-6">
-                <Badge className="bg-[#00e3fd] text-[#001f24] hover:bg-[#00e3fd] font-black px-4 py-1.5 rounded-full shadow-lg">#1 in Turkey</Badge>
-                <Badge variant="outline" className="bg-white/10 backdrop-blur-md text-white border-white/20 font-bold px-4 py-1.5 rounded-full flex items-center gap-2">
-                  <MapPin size={14} />
-                  Istanbul, Turkey
-                </Badge>
-              </div>
-              <div className="flex flex-col md:flex-row justify-between items-end gap-8">
-                <div className="space-y-2">
-                  <h2 className="text-6xl font-black text-white tracking-tighter">Koç University</h2>
-                  <p className="text-xl text-white/80 max-w-2xl leading-relaxed">A globally recognized center of excellence in education and research, fostering the next generation of visionary leaders.</p>
+
+          {/* 2. Responsive Stats Bar */}
+          <UniversityStatsBar university={university} />
+
+          {/* 3. Sticky Tab Navigation */}
+          <SectionTabs />
+
+          {/* 4. Main Page Grid (Content + Sticky Action Panel) */}
+          <div className="max-w-7xl mx-auto px-6 sm:px-10 py-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
+            {/* Left Main Content Column (8 cols on desktop) */}
+            <div className="lg:col-span-8 space-y-10">
+              {/* VIZYON AI Match Score Card */}
+              <MatchScoreCard
+                score={university.match_score}
+                reasons={university.match_reasons}
+              />
+
+              {/* Overview Section */}
+              <section id="overview" className="bg-white p-8 sm:p-10 rounded-[36px] border border-slate-100/90 shadow-sm space-y-8">
+                <div>
+                  <h3 className="text-2xl font-black text-[#001e40] tracking-tight flex items-center gap-2">
+                    <Landmark className="text-blue-600" size={26} /> University Overview
+                  </h3>
+                  <p className="text-xs text-slate-500 font-medium mt-1">
+                    Key institutional facts, academic reputation, and global environment.
+                  </p>
                 </div>
-                <div className="flex gap-4 mb-2">
-                  <Button variant="outline" className="bg-white text-[#001e40] hover:bg-slate-50 h-12 px-6 rounded-xl font-bold border-none shadow-xl flex gap-2">
-                    <ArrowLeftRight size={18} />
-                    Compare
-                  </Button>
-                  <Button className="bg-[#9cf0ff] text-[#001f24] hover:bg-[#00daf3] h-12 px-6 rounded-xl font-bold shadow-xl flex gap-2 active:scale-95 transition-all">
-                    <Bookmark size={18} />
-                    Save
-                  </Button>
+
+                <div className="space-y-4 text-slate-600 text-sm leading-relaxed">
+                  <p>{university.description}</p>
                 </div>
-              </div>
+
+                {/* Structured Cards inside Overview */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                    <h4 className="font-black text-[#001e40] text-xs uppercase tracking-wider flex items-center gap-2">
+                      <BookOpen size={16} className="text-blue-600" /> Academic Profile
+                    </h4>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {university.academic_profile || "Information not available."}
+                    </p>
+                  </div>
+
+                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                    <h4 className="font-black text-[#001e40] text-xs uppercase tracking-wider flex items-center gap-2">
+                      <FlaskConical size={16} className="text-purple-600" /> Research Highlights
+                    </h4>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {university.research_summary || "Information not available."}
+                    </p>
+                  </div>
+                </div>
+
+                {university.intl_student_info && (
+                  <div className="p-5 rounded-2xl bg-cyan-50/50 border border-cyan-100 flex items-start gap-3">
+                    <Globe2 size={18} className="text-cyan-700 shrink-0 mt-0.5" />
+                    <div className="space-y-1 text-xs">
+                      <h4 className="font-black text-[#001e40]">International Community</h4>
+                      <p className="text-slate-600 leading-relaxed">{university.intl_student_info}</p>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* Programs Section */}
+              <ProgramCardSection programs={university.programs} />
+
+              {/* Admissions Section */}
+              <AdmissionTimeline university={university} />
+
+              {/* Eligibility Section */}
+              <EligibilityCard university={university} />
+
+              {/* Tuition & Costs Section */}
+              <section id="tuition" className="bg-white p-8 sm:p-10 rounded-[36px] border border-slate-100/90 shadow-sm space-y-8">
+                <div>
+                  <h3 className="text-2xl font-black text-[#001e40] tracking-tight flex items-center gap-2">
+                    <DollarSign className="text-teal-600" size={26} /> Tuition & Estimated Yearly Costs
+                  </h3>
+                  <p className="text-xs text-slate-500 font-medium mt-1">
+                    Financial breakdown based on published university fee structures.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Average Tuition</span>
+                    <span className="text-lg font-black text-[#001e40]">{university.financials.tuition || "Not available"}</span>
+                  </div>
+                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Living Expenses</span>
+                    <span className="text-lg font-black text-[#001e40]">{university.financials.living_cost || "Not available"}</span>
+                  </div>
+                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Housing & Dorms</span>
+                    <span className="text-lg font-black text-[#001e40]">{university.financials.accommodation || "Not available"}</span>
+                  </div>
+                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Application Fee</span>
+                    <span className="text-lg font-black text-[#001e40]">{university.financials.application_fee || "Not available"}</span>
+                  </div>
+                </div>
+              </section>
+
+              {/* Scholarships Section */}
+              <ScholarshipSection
+                scholarships={university.scholarships}
+                onAddToPlanner={(name) => showNotice(`Added "${name}" deadline to your planner!`)}
+              />
+
+              {/* Campus Life Section */}
+              <section id="campus" className="bg-white p-8 sm:p-10 rounded-[36px] border border-slate-100/90 shadow-sm space-y-8">
+                <div>
+                  <h3 className="text-2xl font-black text-[#001e40] tracking-tight flex items-center gap-2">
+                    <Building className="text-indigo-600" size={26} /> Campus Life & Environment
+                  </h3>
+                  <p className="text-xs text-slate-500 font-medium mt-1">
+                    Discover campus facilities, student community, and local area details.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {university.campus_life.location_desc && (
+                    <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                        <MapPin size={13} className="text-rose-500" /> Location Context
+                      </span>
+                      <p className="text-xs text-slate-700 leading-relaxed font-medium">
+                        {university.campus_life.location_desc}
+                      </p>
+                    </div>
+                  )}
+
+                  {university.campus_life.accommodation && (
+                    <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                        <Building size={13} className="text-indigo-500" /> Accommodation
+                      </span>
+                      <p className="text-xs text-slate-700 leading-relaxed font-medium">
+                        {university.campus_life.accommodation}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {university.campus_life.facilities && university.campus_life.facilities.length > 0 && (
+                  <div className="space-y-3 pt-2">
+                    <h4 className="text-xs font-black text-[#001e40] uppercase tracking-wider">Campus Facilities:</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {university.campus_life.facilities.map((fac, idx) => (
+                        <span key={idx} className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200/60">
+                          {fac}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* Requirements Checklist Section */}
+              <RequirementChecklist documents={university.required_documents} />
             </div>
-          </div>
-        </section>
 
-        {/* Tab Navigation */}
-        <nav className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-slate-100 px-10">
-          <div className="max-w-7xl mx-auto">
-            <Tabs defaultValue="overview" className="w-full">
-              <TabsList className="h-20 bg-transparent border-none gap-8 overflow-x-auto scroll-hide">
-                <TabItem value="overview">Overview</TabItem>
-                <TabItem value="programs">Programs</TabItem>
-                <TabItem value="eligibility">Eligibility</TabItem>
-                <TabItem value="tuition">Tuition & Costs</TabItem>
-                <TabItem value="campus">Campus Life</TabItem>
-              </TabsList>
-            </Tabs>
-          </div>
-        </nav>
-
-        {/* Page Grid */}
-        <div className="max-w-7xl mx-auto px-10 py-12 grid grid-cols-1 lg:grid-cols-12 gap-10">
-          {/* Main Content Area */}
-          <div className="lg:col-span-8 space-y-10">
-            {/* Overview Section */}
-            <section id="overview" className="bg-white p-10 rounded-3xl border border-slate-100 shadow-sm space-y-8">
-              <h3 className="text-2xl font-bold text-[#001e40]">University Overview</h3>
-              <p className="text-slate-500 leading-relaxed text-lg">
-                Koç University is a non-profit private university in Istanbul, Turkey. Ranked as the top university in Turkey and among the world&apos;s best, it offers a liberal-arts-inspired curriculum across diverse disciplines. With its state-of-the-art campus in Sarıyer and a strong commitment to research and internationalization, Koç provides an unparalleled academic environment.
-              </p>
-              
-              <div className="grid grid-cols-3 gap-6 py-8 border-y border-slate-50">
-                <StatCard label="QS World Rank" value="#431" />
-                <StatCard label="Total Students" value="7,500+" />
-                <StatCard label="Intl. Students" value="12%" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="h-64 overflow-hidden rounded-2xl relative group">
-                  <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBUSN_-FBVcyg7TCKenHSPskZVl3SJkXCL3ECgxPbfTfvKTwIdrci00bnpEuhfx_NYlHJfuaHt1ZddVMAsNejYP-rBObNj1cWOeSVyrvxuPJ4dmsPT-JqrIb9nnde35zbFfeERNhPhL8I-hlfxSf7cP9hgmkWD8LvcYo7nz4t8RuO81pY80wxIhiG0PXbX7KZej-xeIuIcT0OTk-TU3S-x0d-kzyz2ueXP8-wxdjGSLhj7RA3suitaBuU8jLfR7YWIKGkBbon_R1eI" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                </div>
-                <div className="grid grid-rows-2 gap-4">
-                  <div className="h-[124px] overflow-hidden rounded-2xl relative group">
-                    <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvlPnSKTCd0lVghVJFIHB5RHupCSmoZn-m8YlBwDtlp_FNzPZHxsYwfQhXZWaABuEk8F_FYiw4AnjRkA3rbspN5IgfdCoMohPmsGIjMImo9VzrEZT8pTLPeYEWLPfEa7zWZGsCvAW0IKJpDgcPDUncHB7gmJdmGosIWg-7BfGbzQvZ_U7nk3EfZcZzWMunHMV5TfkpPkxuWXilEfLn2H0MWP_vkPKlZ5FC3K7D77yKPltJ9jLfdM6iZJuF4TM5msnNlcwwt1eAYEc" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                  </div>
-                  <div className="h-[124px] overflow-hidden rounded-2xl relative group">
-                    <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuDC1r81fo94s2RrUPHlwBOOpVEBEpEh9KKfw6YkiXElIzPhe_1zxnbRv_mwHPYdUAjuJCJDPYibpwjL2qy64v1IDW_YrEomXf4qo7bSeZepn1EsDBShiQgoiXm3whyNzOl3E6glqic-JiKf-jRHUUYx17OZSTX0y6fn4Q-vMGbCmh4OInbTtOimLkGBUoYVMzAMyzNgpqsVRdZA25jq65o7caIloAuk8cBTbYryACaSxqNmjuAZKQBVJ4VeUrwHBf7Q8Cdc_Un4kK0" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Programs Section */}
-            <section id="programs" className="bg-white p-10 rounded-3xl border border-slate-100 shadow-sm space-y-8">
-              <div className="flex justify-between items-center">
-                <h3 className="text-2xl font-bold text-[#001e40]">Available Programs</h3>
-                <div className="relative w-64">
-                  <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <Input className="h-10 pl-10 bg-slate-50 border-none rounded-xl" placeholder="Search programs..." />
-                </div>
-              </div>
-              
-              <div className="space-y-3">
-                <ProgramItem 
-                  title="Computer Engineering" 
-                  details="4 Years · English · B.S." 
-                  icon={<BookOpen className="text-blue-600" />} 
-                  bg="bg-blue-50" 
-                />
-                <ProgramItem 
-                  title="Economics & Finance" 
-                  details="4 Years · English · B.A." 
-                  icon={<DollarSign className="text-emerald-600" />} 
-                  bg="bg-emerald-50" 
-                />
-                <ProgramItem 
-                  title="Psychology" 
-                  details="4 Years · English · B.A." 
-                  icon={<User className="text-purple-600" />} 
-                  bg="bg-purple-50" 
-                />
-              </div>
-              <Button variant="outline" className="w-full h-14 border-slate-100 text-slate-500 hover:text-[#001e40] rounded-xl font-bold text-sm">View All 42 Programs</Button>
-            </section>
-          </div>
-
-          {/* Sidebar Area */}
-          <div className="lg:col-span-4 space-y-8">
-            {/* AI Compatibility */}
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="bg-[#001e40] p-8 rounded-3xl text-white relative overflow-hidden shadow-2xl"
-            >
-              <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-400/20 blur-[60px] rounded-full -mr-12 -mt-12"></div>
-              <div className="relative z-10 space-y-6">
-                <div className="flex items-center gap-2">
-                  <BrainCircuit size={18} className="text-[#00e3fd]" />
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#00e3fd]">VIZYON COMPATIBILITY</span>
-                </div>
-                
-                <div className="flex items-center justify-between gap-6">
-                  <div className="relative w-24 h-24 shrink-0">
-                    <svg className="w-full h-full transform -rotate-90">
-                      <circle cx="48" cy="48" r="42" stroke="rgba(255,255,255,0.1)" strokeWidth="6" fill="transparent" />
-                      <motion.circle 
-                        initial={{ strokeDashoffset: 264 }}
-                        animate={{ strokeDashoffset: 15 }}
-                        transition={{ duration: 2, delay: 0.5 }}
-                        cx="48" cy="48" r="42" stroke="#00e3fd" strokeWidth="6" strokeDasharray="264" fill="transparent" 
-                      />
-                    </svg>
-                    <div className="absolute inset-0 flex items-center justify-center font-black text-2xl">94%</div>
-                  </div>
-                  <div>
-                    <p className="text-sm font-black text-[#00e3fd]">Excellent Fit</p>
-                    <p className="text-xs text-white/60 leading-relaxed mt-1">Strong match with your GPA and career goals in AI.</p>
-                  </div>
-                </div>
-
-                <Button className="w-full bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl h-12 font-bold backdrop-blur-xl transition-all">
-                  Full Analysis Report
-                </Button>
-              </div>
-            </motion.div>
-
-            {/* Actions Card */}
-            <div className="sticky top-28 space-y-6">
-              <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-xl space-y-4">
-                <Button className="w-full h-14 bg-[#001e40] hover:bg-[#003366] text-white rounded-xl font-bold gap-3 shadow-lg active:scale-95 transition-all">
-                  <Rocket size={20} />
-                  Start Application
-                </Button>
-                <Button variant="outline" className="w-full h-14 border-slate-100 bg-slate-50/50 hover:bg-slate-50 text-slate-700 rounded-xl font-bold gap-3 transition-all">
-                  <Calendar size={20} />
-                  Add to Planner
-                </Button>
-              </div>
-
-              {/* Deadlines */}
-              <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm space-y-6">
-                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Critical Deadlines</h4>
-                <div className="space-y-6">
-                  <DeadlineItem month="JUL" day="15" title="Fall Regular Cycle" status="Closing in 12 days" urgent />
-                  <DeadlineItem month="AUG" day="01" title="Scholarship Priority" status="Fall Semester" />
-                </div>
-              </div>
-
-              {/* Career Stats */}
-              <div className="bg-emerald-50 p-8 rounded-3xl border border-emerald-100/50 space-y-6">
-                <h4 className="text-[10px] font-black text-emerald-700/60 uppercase tracking-widest">Career Outlook</h4>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-emerald-900/60">Employment Rate</span>
-                    <span className="text-lg font-black text-[#001e40]">94%</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-emerald-900/60">Avg. Salary</span>
-                    <span className="text-lg font-black text-[#001e40]">$55k+</span>
-                  </div>
-                  <div className="pt-4 border-t border-emerald-100 flex items-center gap-3">
-                    <Landmark size={16} className="text-emerald-600" />
-                    <span className="text-[10px] font-black text-emerald-900/40 uppercase tracking-tight italic">Top Recruiter: Koc Holding</span>
-                  </div>
-                </div>
-              </div>
+            {/* Right Action Panel Column (4 cols on desktop sticky) */}
+            <div className="lg:col-span-4">
+              <StickyActionPanel
+                university={university}
+                onToggleSave={handleToggleSave}
+                onAddToPlanner={handleAddToPlanner}
+                onCheckEligibility={() => scrollToSection("eligibility")}
+                onViewPrograms={() => scrollToSection("programs")}
+                onStartApplication={handleStartApplication}
+                isSaved={saved}
+              />
             </div>
           </div>
         </div>
 
-        {/* Footer */}
-        <footer className="w-full bg-[#001e40] text-white p-16 mt-12">
-          <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-10">
-            <div className="space-y-4">
+        {/* Brand Footer */}
+        <footer className="w-full bg-[#001e40] text-white p-12 sm:p-16 mt-16 border-t border-white/10">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
+            <div className="space-y-3 text-center md:text-left">
               <h3 className="text-3xl font-black tracking-tighter">VIZYON</h3>
-              <p className="text-white/40 text-sm">© 2024 VIZYON AI Intelligence. Empowering global education.</p>
+              <p className="text-white/50 text-xs">
+                © 2026 VIZYON AI Admission Guidance System. All rights reserved.
+              </p>
             </div>
-            <div className="flex flex-wrap gap-x-12 gap-y-6 text-xs font-black uppercase tracking-widest text-white/60">
-              <Link href="#" className="hover:text-white transition-colors">Privacy</Link>
-              <Link href="#" className="hover:text-white transition-colors">Terms</Link>
-              <Link href="#" className="hover:text-white transition-colors">Support</Link>
-              <Link href="#" className="hover:text-white transition-colors">Partners</Link>
+
+            <div className="flex flex-wrap justify-center gap-8 text-xs font-bold uppercase tracking-widest text-white/70">
+              <a href="#" className="hover:text-white transition-colors">Privacy</a>
+              <a href="#" className="hover:text-white transition-colors">Terms</a>
+              <a href="#" className="hover:text-white transition-colors">University Guidance</a>
+              <a href="#" className="hover:text-white transition-colors">Support</a>
             </div>
           </div>
         </footer>
       </main>
-    </div>
-  )
-}
-
-function SidebarLink({ icon, label, active = false }: { icon: React.ReactNode, label: string, active?: boolean }) {
-  return (
-    <Link href="#" className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
-      active 
-        ? "bg-[#001e40] text-white shadow-md" 
-        : "text-slate-500 hover:bg-slate-50 hover:text-[#001e40]"
-    }`}>
-      {icon}
-      {label}
-    </Link>
-  )
-}
-
-function TabItem({ value, children }: { value: string, children: React.ReactNode }) {
-  return (
-    <TabsTrigger 
-      value={value} 
-      className="data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-[#00e3fd] data-[state=active]:text-[#001e40] rounded-none px-0 text-sm font-bold text-slate-500 hover:text-[#001e40] transition-all"
-    >
-      {children}
-    </TabsTrigger>
-  )
-}
-
-function StatCard({ label, value }: { label: string, value: string }) {
-  return (
-    <div className="bg-slate-50/50 p-6 rounded-2xl text-center space-y-1">
-      <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">{label}</p>
-      <p className="text-2xl font-black text-[#001e40]">{value}</p>
-    </div>
-  )
-}
-
-function ProgramItem({ title, details, icon, bg }: { title: string, details: string, icon: React.ReactNode, bg: string }) {
-  return (
-    <div className="flex items-center justify-between p-5 rounded-2xl border border-slate-50 hover:border-blue-100 hover:bg-blue-50/20 group cursor-pointer transition-all">
-      <div className="flex items-center gap-4">
-        <div className={`w-12 h-12 ${bg} rounded-xl flex items-center justify-center`}>
-          {icon}
-        </div>
-        <div>
-          <p className="font-bold text-[#001e40]">{title}</p>
-          <p className="text-xs text-slate-400 font-medium">{details}</p>
-        </div>
-      </div>
-      <ChevronRight size={18} className="text-slate-200 group-hover:text-blue-500 transition-all" />
-    </div>
-  )
-}
-
-function DeadlineItem({ month, day, title, status, urgent = false }: { month: string, day: string, title: string, status: string, urgent?: boolean }) {
-  return (
-    <div className="flex items-center gap-4">
-      <div className="w-16 h-16 bg-slate-50 rounded-2xl flex flex-col items-center justify-center border border-slate-100">
-        <span className="text-[10px] font-black text-slate-300 tracking-widest">{month}</span>
-        <span className="text-xl font-black text-[#001e40]">{day}</span>
-      </div>
-      <div>
-        <p className="font-bold text-[#001e40] text-sm">{title}</p>
-        <p className={`text-[10px] font-black uppercase tracking-tight flex items-center gap-1 mt-1 ${urgent ? 'text-rose-500' : 'text-slate-400'}`}>
-          {urgent && <AlarmClock size={12} />}
-          {status}
-        </p>
-      </div>
     </div>
   )
 }
